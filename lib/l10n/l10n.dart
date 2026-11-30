@@ -1080,21 +1080,46 @@ class AppLocalizations {
     );
   }
 
-  /// `Upgrade Notice`
-  String get updateTip {
+  /// `Install`
+  String get install {
+    return Intl.message('Install', name: 'install', desc: '', args: []);
+  }
+
+  /// `Update download started`
+  String get updateDownloadStarted {
     return Intl.message(
-      'Upgrade Notice',
-      name: 'updateTip',
+      'Update download started',
+      name: 'updateDownloadStarted',
       desc: '',
       args: [],
     );
   }
 
-  /// `The new version package is ready. To keep the service safe, the running VPN service will be stopped before upgrading. Confirm to start the installation.`
-  String get updateReadyVpnTip {
+  /// `Update is downloading`
+  String get updateDownloading {
     return Intl.message(
-      'The new version package is ready. To keep the service safe, the running VPN service will be stopped before upgrading. Confirm to start the installation.',
-      name: 'updateReadyVpnTip',
+      'Update is downloading',
+      name: 'updateDownloading',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update downloaded`
+  String get updateDownloaded {
+    return Intl.message(
+      'Update downloaded',
+      name: 'updateDownloaded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upgrade Notice`
+  String get updateTip {
+    return Intl.message(
+      'Upgrade Notice',
+      name: 'updateTip',
       desc: '',
       args: [],
     );
@@ -2060,6 +2085,46 @@ class AppLocalizations {
     return Intl.message(
       'Restore All Data',
       name: 'recoveryAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Back Up Profiles Only`
+  String get backupProfiles {
+    return Intl.message(
+      'Back Up Profiles Only',
+      name: 'backupProfiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Back Up All Data`
+  String get backupAll {
+    return Intl.message(
+      'Back Up All Data',
+      name: 'backupAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscriptions, override scripts, nodes and managed mode`
+  String get backupScopeProfilesDesc {
+    return Intl.message(
+      'Subscriptions, override scripts, nodes and managed mode',
+      name: 'backupScopeProfilesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profiles and all app settings`
+  String get backupScopeAllDesc {
+    return Intl.message(
+      'Profiles and all app settings',
+      name: 'backupScopeAllDesc',
       desc: '',
       args: [],
     );
@@ -4735,10 +4800,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Hide IP Display`
+  /// `Protect IP Display`
   String get ipPrivacyProtection {
     return Intl.message(
-      'Hide IP Display',
+      'Protect IP Display',
       name: 'ipPrivacyProtection',
       desc: '',
       args: [],
@@ -5780,16 +5845,6 @@ class AppLocalizations {
     return Intl.message(
       'Skip certificate verification',
       name: 'skipCertVerify',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Update via direct connection`
-  String get directUpdate {
-    return Intl.message(
-      'Update via direct connection',
-      name: 'directUpdate',
       desc: '',
       args: [],
     );
@@ -10524,10 +10579,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Matched from top to bottom, drag to reorder`
+  /// `Drag to reorder groups; takes effect after you confirm and save`
   String get groupOrderTip {
     return Intl.message(
-      'Matched from top to bottom, drag to reorder',
+      'Drag to reorder groups; takes effect after you confirm and save',
       name: 'groupOrderTip',
       desc: '',
       args: [],
@@ -10589,9 +10644,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Rule Order`
+  /// `Group Order`
   String get ruleSort {
-    return Intl.message('Rule Order', name: 'ruleSort', desc: '', args: []);
+    return Intl.message('Group Order', name: 'ruleSort', desc: '', args: []);
   }
 
   /// `{count} rules, included in the {group} group`
@@ -10761,16 +10816,6 @@ class AppLocalizations {
       name: 'downloadAndInstall',
       desc: '',
       args: [],
-    );
-  }
-
-  /// `Downloading update: {progress}%`
-  String updateDownloading(Object progress) {
-    return Intl.message(
-      'Downloading update: $progress%',
-      name: 'updateDownloading',
-      desc: '',
-      args: [progress],
     );
   }
 
@@ -12785,14 +12830,19 @@ class AppLocalizations {
     );
   }
 
-  /// `Not in managed mode, so this rule only applies to the current profile`
+  /// `Rule added to the current profile only`
   String get nonManagedRuleTip {
     return Intl.message(
-      'Not in managed mode, so this rule only applies to the current profile',
+      'Rule added to the current profile only',
       name: 'nonManagedRuleTip',
       desc: '',
       args: [],
     );
+  }
+
+  /// `Rule added`
+  String get ruleAdded {
+    return Intl.message('Rule added', name: 'ruleAdded', desc: '', args: []);
   }
 
   /// `When on, the rule applies to all managed profiles. When off, or in non-managed mode, it only applies to the current profile`
@@ -12800,6 +12850,26 @@ class AppLocalizations {
     return Intl.message(
       'When on, the rule applies to all managed profiles. When off, or in non-managed mode, it only applies to the current profile',
       name: 'applyToAllManagedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `LAN devices can't reach the Bettbox core until the system firewall allows it. Add a firewall rule that only allows devices on the local subnet? Administrator approval is required.`
+  String get lanFirewallTip {
+    return Intl.message(
+      'LAN devices can\'t reach the Bettbox core until the system firewall allows it. Add a firewall rule that only allows devices on the local subnet? Administrator approval is required.',
+      name: 'lanFirewallTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `LAN proxy requires the Local network permission. Allow it for Bettbox in system settings.`
+  String get localNetworkPermissionTip {
+    return Intl.message(
+      'LAN proxy requires the Local network permission. Allow it for Bettbox in system settings.',
+      name: 'localNetworkPermissionTip',
       desc: '',
       args: [],
     );

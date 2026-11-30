@@ -4,7 +4,7 @@
  * 自定义分流远程规则集：@appshubcc https://github.com/appshubcc/bett-rules 
  */
 
-// @version 2026112201
+// @version 2026112601
 const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 
 const ruleOptionsEnable = {
@@ -38,25 +38,51 @@ const ruleOptionsEnable = {
   '过滤高倍率节点': false,
   '过滤非地区节点': true,
   '禁用内核QUIC流量': true,
-  '优先国内DNS加速': true,
   '优先连接IPv6节点': false,
 };
 
 const prefixRules = [
   'RULE-SET,private,DIRECT',
+  'RULE-SET,private_ip,DIRECT,no-resolve',
 ];
 
 const directRules = [
   'RULE-SET,geolocation-cn,直连',
-  'RULE-SET,category-ai-cn,直连',
-  'RULE-SET,apple_cn,直连',
   'RULE-SET,microsoft_cn,直连',
+  'RULE-SET,games_cn,直连',
+  'RULE-SET,games_download_cn,直连',
+  'RULE-SET,apple_cn,直连',
+  'RULE-SET,nvidia_cn,直连',
+  'RULE-SET,synology,直连',
+  // 'RULE-SET,google_cn,直连',
 ];
+
+const directDnsRuleProviders = directRules
+  .map((rule) => rule.split(',')[1])
+  .filter((provider) => provider !== 'games_download_cn');
 
 const excludeFilter =
   /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b/iu;
 
 const blockQuicRules = ['AND,((NETWORK,UDP),(DST-PORT,443)),REJECT'];
+
+const udpOptionalProxyTypes = new Set([
+  'ss',
+  'ssr',
+  'socks5',
+  'vmess',
+  'vless',
+  'trojan',
+  'wireguard',
+  'gost-relay',
+  'mieru',
+  'anytls',
+  'masque',
+  'trusttunnel',
+  'tailscale',
+  'zerotier',
+  'easytier',
+]);
 
 const directProxies = [
   {
@@ -195,12 +221,44 @@ const baseRuleProviders = {
     path: './ruleset/private_ip.mrs',
     'path-in-bundle': 'geo/geoip/private.mrs',
   },
+  games_cn: {
+    ...ruleProviderCommonDomain,
+    url: `${ruleSetBaseUrl}geosite/category-games@cn.mrs`,
+    path: './ruleset/category-games@cn.mrs',
+    'path-in-bundle': 'geo/geosite/category-games@cn.mrs',
+  },
+  games_download_cn: {
+    ...ruleProviderCommonDomain,
+    url: `${ruleSetBaseUrl}geosite/category-game-platforms-download@cn.mrs`,
+    path: './ruleset/category-game-platforms-download@cn.mrs',
+    'path-in-bundle': 'geo/geosite/category-game-platforms-download@cn.mrs',
+  },
   apple_cn: {
     ...ruleProviderCommonDomain,
     url: `${ruleSetBaseUrl}geosite/apple@cn.mrs`,
     path: './ruleset/apple@cn.mrs',
     'path-in-bundle': 'geo/geosite/apple@cn.mrs',
   },
+  nvidia_cn: {
+    ...ruleProviderCommonDomain,
+    url: `${ruleSetBaseUrl}geosite/nvidia@cn.mrs`,
+    path: './ruleset/nvidia@cn.mrs',
+    'path-in-bundle': 'geo/geosite/nvidia@cn.mrs',
+  },
+  synology: {
+    ...ruleProviderCommonDomain,
+    url: `${ruleSetBaseUrl}geosite/synology.mrs`,
+    path: './ruleset/synology.mrs',
+    'path-in-bundle': 'geo/geosite/synology.mrs',
+  },
+  ...(directRules.some((r) => r.includes(',google_cn,')) && {
+    google_cn: {
+      ...ruleProviderCommonDomain,
+      url: `${ruleSetBaseUrl}geosite/google@cn.mrs`,
+      path: './ruleset/google@cn.mrs',
+      'path-in-bundle': 'geo/geosite/google@cn.mrs',
+    },
+  }),
   microsoft_cn: {
     ...ruleProviderCommonDomain,
     url: `${ruleSetBaseUrl}geosite/microsoft@cn.mrs`,
@@ -212,12 +270,6 @@ const baseRuleProviders = {
     url: `${ruleSetBaseUrl}geosite/geolocation-cn.mrs`,
     path: './ruleset/geolocation-cn.mrs',
     'path-in-bundle': 'geo/geosite/geolocation-cn.mrs',
-  },
-  'category-ai-cn': {
-    ...ruleProviderCommonDomain,
-    url: `${ruleSetBaseUrl}geosite/category-ai-cn.mrs`,
-    path: './ruleset/category-ai-cn.mrs',
-    'path-in-bundle': 'geo/geosite/category-ai-cn.mrs',
   },
   cn_ip: {
     ...ruleProviderCommonIpcidr,
@@ -295,13 +347,14 @@ const baseGroups = [
 ];
 
 const rejectGroupProxies = ['REJECT', 'PASS', '直连', '默认代理'];
+const nonHkRegionPriority = ['美国', '台湾', '新加坡', '日本'];
 
 const serviceConfigs = [
   ...baseGroups,
   {
     name: 'AI',
     baseOption: selectBaseOption,
-    defaultSelected: '美国',
+    defaultSelected: nonHkRegionPriority,
     providers: {
       ai: {
         ...ruleProviderCommonDomain,
@@ -353,6 +406,7 @@ const serviceConfigs = [
   {
     name: 'Google',
     baseOption: selectBaseOption,
+    defaultSelected: nonHkRegionPriority,
     providers: {
       google: {
         ...ruleProviderCommonDomain,
@@ -635,6 +689,16 @@ Compatible_With_Bettbox.policyGroupOptions = serviceConfigs.map((svc) => svc.nam
 
 const customRoutes = typeof bettboxRoutes !== 'undefined' && Array.isArray(bettboxRoutes) ? bettboxRoutes : [];
 const groupOrder = typeof bettboxOrder !== 'undefined' && Array.isArray(bettboxOrder) ? bettboxOrder : [];
+const builtinRuleDeps = [
+  ['AI', 'Google'],
+  ['AI', 'Microsoft'],
+  ['YouTube', 'Google'],
+  ['FCM', 'Google'],
+  ['GitHub', 'Microsoft'],
+];
+const customRuleDeps =
+  typeof bettboxRuleDeps !== 'undefined' && Array.isArray(bettboxRuleDeps) ? bettboxRuleDeps : [];
+const allRuleDeps = [...builtinRuleDeps, ...customRuleDeps];
 const builtInReservedNames = [
   'GLOBAL',
   'DIRECT',
@@ -843,13 +907,22 @@ function filterAndNormalizeProxies(config) {
     throw new Error('配置文件中未找到任何代理节点');
   }
 
-  if (ruleOptionsEnable.优先连接IPv6节点) {
-    return filteredProxies.map((proxy) =>
-      proxy['ip-version'] === 'ipv6-prefer' ? proxy : { ...proxy, 'ip-version': 'ipv6-prefer' },
-    );
-  }
-
-  return filteredProxies;
+  const preferIpv6 = ruleOptionsEnable.优先连接IPv6节点;
+  return filteredProxies.map((proxy) => {
+    const type = String(proxy.type ?? '').toLowerCase();
+    const needsUdp =
+      proxy.udp == null &&
+      ((udpOptionalProxyTypes.has(type) &&
+        !(type === 'masque' && String(proxy.network ?? '').toLowerCase() === 'h3-l4proxy')) ||
+        (type === 'snell' && Number(proxy.version) >= 3));
+    const needsIpv6 = preferIpv6 && proxy['ip-version'] !== 'ipv6-prefer';
+    if (!needsUdp && !needsIpv6) return proxy;
+    return {
+      ...proxy,
+      ...(needsUdp && { udp: true }),
+      ...(needsIpv6 && { 'ip-version': 'ipv6-prefer' }),
+    };
+  });
 }
 
 /**
@@ -916,24 +989,27 @@ function buildRegionGroups(filteredProxies) {
     }
   }
 
-  const generatedRegionGroups = sortByGroupOrder(allRegionDefinitions)
-    .filter((r) => regionGroups[r.name].length > 0 && (generateRateGroupEnabled || !rateRegionDefinitions.includes(r)))
-    .flatMap((r) =>
-      createRegionGroup(
-        r.name,
-        r.icon,
-        regionGroups[r.name],
-        activeRegionDefinitions.includes(r)
-          ? userNodeNames.filter((name) => Compatible_With_Bettbox.nodeRegions[name].includes(r.name))
-          : undefined,
-      ),
-    );
+  const regionDefs = [
+    ...allRegionDefinitions.filter(
+      (r) => regionGroups[r.name].length > 0 && (generateRateGroupEnabled || !rateRegionDefinitions.includes(r)),
+    ),
+    ...(otherProxies.length > 0
+      ? [{ name: '其他节点', icon: `${iconBaseUrl}common/WorldMap.svg`, other: true }]
+      : []),
+  ];
 
-  if (otherProxies.length > 0) {
-    generatedRegionGroups.push(...createRegionGroup('其他节点', `${iconBaseUrl}common/WorldMap.svg`, otherProxies));
-  }
-
-  return generatedRegionGroups;
+  return sortByGroupOrder(regionDefs).flatMap((r) =>
+    r.other
+      ? createRegionGroup(r.name, r.icon, otherProxies)
+      : createRegionGroup(
+          r.name,
+          r.icon,
+          regionGroups[r.name],
+          activeRegionDefinitions.includes(r)
+            ? userNodeNames.filter((name) => Compatible_With_Bettbox.nodeRegions[name].includes(r.name))
+            : undefined,
+        ),
+  );
 }
 
 /**
@@ -1000,19 +1076,101 @@ function buildCustomServices(reservedNames) {
 /**
  * 按用户保存的策略组顺序排序，未在顺序中的策略组紧随前一项之后
  */
-function sortByGroupOrder(services) {
-  if (!groupOrder.length) return services;
+const groupOrderKeys = (() => {
+  if (!groupOrder.length) return null;
+
+  const serviceNames = serviceConfigs.map((svc) => svc.name);
+  const anchorIndex = serviceNames.indexOf('AdBlock');
+  serviceNames.splice(
+    anchorIndex < 0 ? serviceNames.length : anchorIndex,
+    0,
+    ...customRoutes.map((route) => route?.name).filter((name) => typeof name === 'string'),
+  );
+  const names = [...serviceNames, ...allRegionDefinitions.map((region) => region.name)];
 
   const rank = new Map(groupOrder.map((name, index) => [name, index]));
+  const keys = new Map();
   let last = -1;
+  names.forEach((name, index) => {
+    const order = rank.get(name);
+    if (order !== undefined) last = order;
+    if (typeof name === 'string' && !keys.has(name)) keys.set(name, [order ?? last + 0.5, index]);
+  });
+
+  const serviceRanks = serviceNames
+    .map((name) => rank.get(name))
+    .filter((order) => order !== undefined);
+  const directOrder = rank.get('直连');
+  const directFallback = serviceRanks.length ? Math.max(...serviceRanks) + 0.75 : -0.25;
+  keys.set('直连', [directOrder ?? directFallback, names.length]);
+
+  const otherOrder = rank.get('其他节点');
+  keys.set('其他节点', [otherOrder ?? groupOrder.length, names.length + 1]);
+  return keys;
+})();
+
+function sortByGroupOrder(services) {
+  if (!groupOrderKeys) return services;
+
+  const keyOf = (name) =>
+    groupOrderKeys.get(name) ?? groupOrderKeys.get(name.replace(/-自动选择$/, '')) ?? [Infinity, Infinity];
   return services
-    .map((svc, index) => {
-      const order = rank.get(svc.name) ?? rank.get(svc.name.replace(/-自动选择$/, ''));
-      if (order !== undefined) last = order;
-      return { svc, index, key: order !== undefined ? order : last + 0.5 };
-    })
-    .sort((a, b) => a.key - b.key || a.index - b.index)
+    .map((svc, index) => ({ svc, index, key: keyOf(svc.name) }))
+    .sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.index - b.index)
     .map((entry) => entry.svc);
+}
+
+function sortRuleServices(services) {
+  if (services.length <= 1) return services;
+
+  const indexByName = new Map(services.map((svc, index) => [svc.name, index]));
+  const adj = Array.from({ length: services.length }, () => new Set());
+  const indegree = new Array(services.length).fill(0);
+
+  for (const dep of allRuleDeps) {
+    if (!Array.isArray(dep) || dep.length < 2) continue;
+    const from = indexByName.get(dep[0]);
+    const to = indexByName.get(dep[1]);
+    if (from === undefined || to === undefined || from === to || adj[from].has(to)) continue;
+    adj[from].add(to);
+    indegree[to]++;
+  }
+
+  const priority = Array.from({ length: services.length }, (_, index) => index);
+  for (let pass = 0; pass < services.length; pass++) {
+    let changed = false;
+    for (let u = 0; u < services.length; u++) {
+      for (const v of adj[u]) {
+        if (priority[v] < priority[u]) {
+          priority[u] = priority[v];
+          changed = true;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+
+  const placed = new Array(services.length).fill(false);
+  const result = [];
+  for (let count = 0; count < services.length; count++) {
+    let next = -1;
+    for (let i = 0; i < services.length; i++) {
+      if (!placed[i] && indegree[i] === 0) {
+        if (next === -1 || priority[i] < priority[next]) next = i;
+      }
+    }
+    if (next === -1) {
+      for (let i = 0; i < services.length; i++) {
+        if (!placed[i] && (next === -1 || priority[i] < priority[next])) next = i;
+      }
+    }
+    placed[next] = true;
+    result.push(services[next]);
+    for (const target of adj[next]) {
+      indegree[target]--;
+    }
+  }
+  return result;
 }
 
 /**
@@ -1099,17 +1257,27 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
     ...builtInReservedNames,
     ...allProxiesNames,
   ]);
-  const services = [...serviceConfigs];
-  const anchorIndex = services.findIndex((svc) => svc.name === 'AdBlock');
-  services.splice(anchorIndex < 0 ? services.length : anchorIndex, 0, ...buildCustomServices(reservedNames));
+  const builtinServices = serviceConfigs.filter((svc) => ruleOptionsEnable[svc.name]);
+  const allServices = [...builtinServices];
+  const anchorIndex = allServices.findIndex((svc) => svc.name === 'AdBlock');
+  allServices.splice(anchorIndex < 0 ? allServices.length : anchorIndex, 0, ...buildCustomServices(reservedNames));
+  const orderedServices = sortByGroupOrder(allServices);
 
-  for (const svc of sortByGroupOrder(services)) {
-    if (!svc.custom && !ruleOptionsEnable[svc.name]) continue;
+  const ruleServices = [
+    ...sortRuleServices(orderedServices.filter((svc) => svc.priority || svc.reject)),
+    ...sortRuleServices(orderedServices.filter((svc) => !svc.priority && !svc.reject)),
+  ];
 
-    (svc.priority ? priorityRules : functionalRules).push(...(svc.rules || []));
+  for (const svc of ruleServices) {
+    (svc.priority || svc.reject ? priorityRules : functionalRules).push(...(svc.rules || []));
     functionalIpRules.push(...(svc.ipRules || []));
     Object.assign(finalRuleProviders, svc.providers || {});
+    if (!svc.reject && !svc.direct) {
+      for (const rule of svc.rules || []) dnsPolicyGroups.push([rule.split(',')[1], svc.name]);
+    }
+  }
 
+  for (const svc of orderedServices) {
     let groupProxies = [];
     if (svc.includeAll) {
       groupProxies = [...allProxiesNames];
@@ -1127,13 +1295,12 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
         ];
     }
 
-    const selected =
-      svc.defaultSelected !== undefined && (!svc.custom || groupProxies.includes(svc.defaultSelected))
-        ? svc.defaultSelected
-        : undefined;
-    if (!svc.reject && !svc.direct) {
-      for (const rule of svc.rules || []) dnsPolicyGroups.push([rule.split(',')[1], svc.name]);
-    }
+    const defaultCandidates = Array.isArray(svc.defaultSelected)
+      ? svc.defaultSelected
+      : svc.defaultSelected !== undefined
+        ? [svc.defaultSelected]
+        : [];
+    const selected = defaultCandidates.find((name) => groupProxies.includes(name));
     functionalGroups.push({
       ...svc.baseOption,
       name: svc.name,
@@ -1341,13 +1508,58 @@ function dnsHost(dns) {
 
 const chinaDNS = ['223.6.6.6#DIRECT', '119.29.29.29#DIRECT'];
 const douyinDNS = ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT'];
-const policyDNS = (group) => [`1.1.1.1#${group}`, `8.8.8.8#${group}`];
+const policyDNS = (group) => [`tcp://1.1.1.1#${group}`, `8.8.8.8#${group}`];
 const foreignDNS = policyDNS('默认代理');
-const defaultDNS = ['114.114.114.114#DIRECT', '119.29.29.29#DIRECT'];
+const defaultDNS = chinaDNS;
 const proxyServerDNS = [
   'https://223.5.5.5/dns-query#DIRECT',
   'https://doh.pub/dns-query#DIRECT',
 ];
+
+const snifferConfig = {
+  enable: true,
+  'force-dns-mapping': true,
+  'parse-pure-ip': true,
+  'override-destination': true,
+  sniff: {
+    HTTP: {
+      ports: ['80', '8080-8880'],
+    },
+    TLS: {
+      ports: ['443', '8443'],
+    },
+    QUIC: {
+      ports: ['443', '8443'],
+    },
+  },
+  'skip-domain': [
+    'Mijia Cloud',
+    '+.push.apple.com',
+  ],
+  'skip-dst-address': [
+    '91.105.192.0/23',
+    '91.108.4.0/22',
+    '91.108.8.0/21',
+    '91.108.16.0/21',
+    '91.108.56.0/22',
+    '95.161.64.0/20',
+    '149.154.160.0/20',
+    '185.76.151.0/24',
+    '194.221.250.50/32',
+    '2001:67c:4e0::/44',
+    '2001:b28:f230::/44',
+    '2a0a:f280::/29',
+    '127.0.0.0/8',
+    '10.0.0.0/8',
+    '172.16.0.0/12',
+    '192.168.0.0/16',
+    '100.64.0.0/10',
+    '169.254.0.0/16',
+    '::1/128',
+    'fc00::/7',
+    'fe80::/10',
+  ],
+};
 
 /**
  * hosts 匹配优先级：精确 > +. > . > *（同级按出现顺序）
@@ -1666,9 +1878,12 @@ function buildDnsAndHostsConfig(config, filteredProxies, dnsPolicyGroups) {
     matchedProxyPolicy[domain] = stripedDns;
   }
 
-  if (privateDNS.length > 0 && Object.keys(matchedProxyPolicy).length === 0) {
+  if (privateDNS.length > 0) {
+    const coveredPatterns = Object.keys(matchedProxyPolicy);
     for (const domain of proxyDomains) {
-      matchedProxyPolicy[domain] = privateDNS;
+      if (!coveredPatterns.some((pattern) => matchDomainPattern(pattern, domain))) {
+        matchedProxyPolicy[domain] = privateDNS;
+      }
     }
   }
 
@@ -1683,28 +1898,25 @@ function buildDnsAndHostsConfig(config, filteredProxies, dnsPolicyGroups) {
   const proxyFakeIpFilter = originalFakeIpFilter.filter(matchProxyDomain);
 
   const nameserverPolicy = {
+    '*': 'system',
     'rule-set:private': 'system',
     'rule-set:douyin': douyinDNS,
   };
   for (const [provider, group] of dnsPolicyGroups) {
     nameserverPolicy[`rule-set:${provider}`] ??= policyDNS(group);
   }
-  delete nameserverPolicy['rule-set:cn'];
-  delete nameserverPolicy['rule-set:geolocation-!cn'];
-  if (ruleOptionsEnable.优先国内DNS加速) {
-    nameserverPolicy['rule-set:geolocation-!cn'] = foreignDNS;
-  } else {
-    nameserverPolicy['rule-set:cn'] = chinaDNS;
-  }
+  nameserverPolicy[`rule-set:${['cn', ...directDnsRuleProviders].join(',')}`] = chinaDNS;
 
   const dns = {
     enable: true,
     ipv6: true,
+    'cache-algorithm': 'arc',
     'default-nameserver': defaultDNS,
     'enhanced-mode': 'fake-ip',
     'fake-ip-filter': [
       '*',
       'rule-set:cn',
+      ...directDnsRuleProviders.map((provider) => `rule-set:${provider}`),
       'rule-set:private',
       'rule-set:fakeip_filter',
       'rule-set:connectcheck',
@@ -1713,10 +1925,11 @@ function buildDnsAndHostsConfig(config, filteredProxies, dnsPolicyGroups) {
     ],
     'fake-ip-range': '198.18.0.1/15',
     'fake-ip-range6': '2001:2::1/48',
-    nameserver: ruleOptionsEnable.优先国内DNS加速 ? chinaDNS : foreignDNS,
+    nameserver: foreignDNS,
     'nameserver-policy': nameserverPolicy,
     'proxy-server-nameserver': proxyServerDNS,
     'direct-nameserver': chinaDNS,
+    'direct-nameserver-follow-policy': true,
     ...(Object.keys(proxyServerPolicy).length > 0 && {
       'proxy-server-nameserver-policy': proxyServerPolicy,
     }),
@@ -1768,6 +1981,7 @@ function main(config) {
 
   newConfig.dns = dns;
   newConfig.hosts = hosts;
+  newConfig.sniffer = snifferConfig;
 
   newConfig.profile = {
     'store-selected': true,
@@ -1788,15 +2002,16 @@ function main(config) {
 
   newConfig.rules = [
     ...prefixRules,
-    ...(ruleOptionsEnable.禁用内核QUIC流量 ? blockQuicRules : []),
     ...priorityRules,
     ...directRules,
+    ...(ruleOptionsEnable.禁用内核QUIC流量 ? blockQuicRules : []),
     ...functionalRules,
     'RULE-SET,geolocation-!cn,默认代理',
     'RULE-SET,cn_ip,直连',
     'RULE-SET,private_ip,DIRECT',
     ...functionalIpRules,
     'MATCH,默认代理',
+    'NETWORK,UDP,REJECT',
   ];
 
   return newConfig;

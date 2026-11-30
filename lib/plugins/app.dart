@@ -95,6 +95,13 @@ class App {
     await methodChannel.invokeMethod<void>('requestPackageListPermission');
   }
 
+  Future<bool> requestLocalNetworkPermission() async {
+    final result = await methodChannel.invokeMethod<bool>(
+      'requestLocalNetworkPermission',
+    );
+    return result ?? true;
+  }
+
   Future<void> openAppSettings() async {
     await methodChannel.invokeMethod<void>('openAppSettings');
   }
@@ -168,11 +175,13 @@ class App {
     return result ?? 0;
   }
 
+  bool? ignoringBatteryOptimizations;
+
   Future<bool> isIgnoringBatteryOptimizations() async {
     final result = await methodChannel.invokeMethod<bool>(
       'isIgnoringBatteryOptimizations',
     );
-    return result ?? false;
+    return ignoringBatteryOptimizations = result ?? false;
   }
 
   Future<void> requestIgnoreBatteryOptimizations() async {

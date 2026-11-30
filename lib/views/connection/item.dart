@@ -27,17 +27,19 @@ void _addToIconCache(String key, Uint8List? value) {
   while (_iconCache.length >= _maxIconCacheSize) {
     final evictedKey = _iconCache.keys.first;
     final evicted = _iconCache.remove(evictedKey);
+    // BETTBOX-CUSTOM: 按实际渲染过的（逻辑尺寸, dpr）组合回收，面板复用不同尺寸也能释放。
     final renderKeys = _iconRenderKeys.remove(evictedKey);
     if (evicted != null && renderKeys != null) {
       for (final (size, dpr) in renderKeys) {
+        // Flutter 3.47 的 ResizeImage 没有 useLogicalSize，按物理像素解码。
+        final decodeSize = (size * dpr).round();
         ResizeImage(
               MemoryImage(evicted),
-              width: size,
-              height: size,
-              useLogicalSize: true,
+              width: decodeSize,
+              height: decodeSize,
               allowUpscaling: false,
             )
-            .obtainKey(ImageConfiguration(devicePixelRatio: dpr))
+            .obtainKey(ImageConfiguration.empty)
             .then((cacheKey) => imageCache.evict(cacheKey, includeLive: false));
       }
     }
@@ -429,12 +431,15 @@ class _ConnectionProcessIconState extends State<ConnectionProcessIcon> {
               if (dpr != null && _iconCache.containsKey(cacheKey)) {
                 (_iconRenderKeys[cacheKey] ??= {}).add((iconSize, dpr));
               }
+              // Flutter 3.47 的 ResizeImage 没有 useLogicalSize，按物理像素解码。
+              final decodeSize = dpr == null
+                  ? iconSize
+                  : (iconSize * dpr).round();
               return Image(
                 image: ResizeImage(
                   MemoryImage(iconBytes),
-                  width: iconSize,
-                  height: iconSize,
-                  useLogicalSize: true,
+                  width: decodeSize,
+                  height: decodeSize,
                   allowUpscaling: false,
                 ),
                 width: widget.size,

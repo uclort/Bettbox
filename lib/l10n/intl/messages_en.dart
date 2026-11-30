@@ -203,16 +203,14 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m77(interface) =>
       "Another VPN/TUN is still active (${interface}). Turn it off and try again.";
 
-  static String m78(progress) => "Downloading update: ${progress}%";
+  static String m78(message) => "Update failed: ${message}";
 
-  static String m79(message) => "Update failed: ${message}";
-
-  static String m80(appName) =>
+  static String m79(appName) =>
       "The new version package is ready. To keep the service safe, the running ${appName} will be closed before upgrading. Confirm to start the installation.";
 
-  static String m81(label) => "${label} must be a URL";
+  static String m80(label) => "${label} must be a URL";
 
-  static String m82(count) =>
+  static String m81(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -432,6 +430,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Background Watermark",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("Backup"),
+    "backupAll": MessageLookupByLibrary.simpleMessage("Back Up All Data"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(
       "Backup & Restore",
     ),
@@ -453,6 +452,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "Incorrect backup password",
+    ),
+    "backupProfiles": MessageLookupByLibrary.simpleMessage(
+      "Back Up Profiles Only",
+    ),
+    "backupScopeAllDesc": MessageLookupByLibrary.simpleMessage(
+      "Profiles and all app settings",
+    ),
+    "backupScopeProfilesDesc": MessageLookupByLibrary.simpleMessage(
+      "Subscriptions, override scripts, nodes and managed mode",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("Backup Successful"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("Core Configuration"),
@@ -708,9 +716,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "directModeNoProxy": MessageLookupByLibrary.simpleMessage(
       "Direct mode, no proxies",
     ),
-    "directUpdate": MessageLookupByLibrary.simpleMessage(
-      "Update via direct connection",
-    ),
     "disableQuic": MessageLookupByLibrary.simpleMessage("Disable QUIC"),
     "disableQuicDesc": MessageLookupByLibrary.simpleMessage(
       "Disable QUIC to mitigate specific network issues",
@@ -964,7 +969,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "go": MessageLookupByLibrary.simpleMessage("Go"),
     "goDownload": MessageLookupByLibrary.simpleMessage("Download Now"),
     "groupOrderTip": MessageLookupByLibrary.simpleMessage(
-      "Matched from top to bottom, drag to reorder",
+      "Drag to reorder groups; takes effect after you confirm and save",
     ),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("Font Fix"),
     "harmonyFontDesc": MessageLookupByLibrary.simpleMessage(
@@ -1054,6 +1059,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "Enter a valid hotkey",
     ),
+    "install": MessageLookupByLibrary.simpleMessage("Install"),
     "installTime": MessageLookupByLibrary.simpleMessage("Install Time"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("Smart Select"),
     "intelligentSelectedConfirm": MessageLookupByLibrary.simpleMessage(
@@ -1094,7 +1100,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("Results"),
     "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage(
-      "Hide IP Display",
+      "Protect IP Display",
     ),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("IP Risk Alert"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("High"),
@@ -1289,6 +1295,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Keep the app icon in the Dock",
     ),
     "key": MessageLookupByLibrary.simpleMessage("Key"),
+    "lanFirewallTip": MessageLookupByLibrary.simpleMessage(
+      "LAN devices can\'t reach the Bettbox core until the system firewall allows it. Add a firewall rule that only allows devices on the local subnet? Administrator approval is required.",
+    ),
     "lanSharing": MessageLookupByLibrary.simpleMessage("LAN Sharing"),
     "landingNode": MessageLookupByLibrary.simpleMessage("Landing node"),
     "landingNodeDesc": MessageLookupByLibrary.simpleMessage(
@@ -1311,6 +1320,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Backup data locally",
     ),
     "localFile": MessageLookupByLibrary.simpleMessage("Local File"),
+    "localNetworkPermissionTip": MessageLookupByLibrary.simpleMessage(
+      "LAN proxy requires the Local network permission. Allow it for Bettbox in system settings.",
+    ),
     "localPing": MessageLookupByLibrary.simpleMessage("Local Ping"),
     "localPingAverage": MessageLookupByLibrary.simpleMessage("Average"),
     "localPingBytes": m35,
@@ -1703,7 +1715,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeTestFailed": MessageLookupByLibrary.simpleMessage("Unreachable"),
     "nodesSort": MessageLookupByLibrary.simpleMessage("Node Sorting"),
     "nonManagedRuleTip": MessageLookupByLibrary.simpleMessage(
-      "Not in managed mode, so this rule only applies to the current profile",
+      "Rule added to the current profile only",
     ),
     "none": MessageLookupByLibrary.simpleMessage("None"),
     "notRecommended": MessageLookupByLibrary.simpleMessage("Not Recommended"),
@@ -2107,6 +2119,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "View checked rules",
     ),
     "rule": MessageLookupByLibrary.simpleMessage("Rule"),
+    "ruleAdded": MessageLookupByLibrary.simpleMessage("Rule added"),
     "ruleCount": m67,
     "ruleCountIncluded": m68,
     "ruleHits": MessageLookupByLibrary.simpleMessage("Rule hits"),
@@ -2115,7 +2128,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Rule Providers",
     ),
     "ruleSets": MessageLookupByLibrary.simpleMessage("Rule sets"),
-    "ruleSort": MessageLookupByLibrary.simpleMessage("Rule Order"),
+    "ruleSort": MessageLookupByLibrary.simpleMessage("Group Order"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Rule Target"),
     "ruleTypeDesc": m69,
     "ruleTypeName": m70,
@@ -2875,18 +2888,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
       "Update download failed",
     ),
-    "updateDownloading": m78,
-    "updateFailed": m79,
+    "updateDownloadStarted": MessageLookupByLibrary.simpleMessage(
+      "Update download started",
+    ),
+    "updateDownloaded": MessageLookupByLibrary.simpleMessage(
+      "Update downloaded",
+    ),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage(
+      "Update is downloading",
+    ),
+    "updateFailed": m78,
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
       "Update install failed",
     ),
     "updateInstalling": MessageLookupByLibrary.simpleMessage(
       "Opening the system installer...",
     ),
-    "updateReadyAppTip": m80,
-    "updateReadyVpnTip": MessageLookupByLibrary.simpleMessage(
-      "The new version package is ready. To keep the service safe, the running VPN service will be stopped before upgrading. Confirm to start the installation.",
-    ),
+    "updateReadyAppTip": m79,
     "updateSettings": MessageLookupByLibrary.simpleMessage("Update Settings"),
     "updateTime": MessageLookupByLibrary.simpleMessage("Update Time"),
     "updateTip": MessageLookupByLibrary.simpleMessage("Upgrade Notice"),
@@ -2896,7 +2914,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
-    "urlTip": m81,
+    "urlTip": m80,
     "usageStyle": MessageLookupByLibrary.simpleMessage("Usage Style"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("Bars"),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage(
@@ -2950,6 +2968,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "The filesystem does not support file capabilities, falling back to setuid",
     ),
-    "years": m82,
+    "years": m81,
   };
 }

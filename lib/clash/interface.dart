@@ -16,7 +16,11 @@ mixin ClashInterface {
 
   Future<bool> get isInit;
 
-  Future<bool> forceGc({bool forceFreeOSMemory = false, bool purge = true});
+  Future<bool> forceGc({
+    bool forceFreeOSMemory = false,
+    bool purge = true,
+    bool idleOnly = false,
+  });
 
   FutureOr<String> validateConfig(
     String data, {
@@ -41,8 +45,6 @@ mixin ClashInterface {
   });
 
   Future<Result<dynamic>> mergeProfiles(String params);
-
-  Future<Result<dynamic>> downloadProfile(String params);
 
   FutureOr<String> decryptAgeConfig(String data, String ageSecretKey);
 
@@ -237,7 +239,6 @@ abstract class ClashHandlerInterface with ClashInterface {
         case ActionMethod.updateExpandedProvider:
         case ActionMethod.exportConfig:
         case ActionMethod.mergeProfiles:
-        case ActionMethod.downloadProfile:
         case ActionMethod.convertAgeSecretKeyToPublicKey:
           completer?.complete(result.toResult);
           return;
@@ -390,11 +391,17 @@ abstract class ClashHandlerInterface with ClashInterface {
   }
 
   @override
-  Future<bool> forceGc({bool forceFreeOSMemory = false, bool purge = true}) {
-    return invoke<bool>(
-      method: ActionMethod.forceGc,
-      data: forceFreeOSMemory ? (purge ? 'true' : 'free') : 'false',
-    );
+  Future<bool> forceGc({
+    bool forceFreeOSMemory = false,
+    bool purge = true,
+    bool idleOnly = false,
+  }) {
+    final data = !forceFreeOSMemory
+        ? 'false'
+        : idleOnly
+        ? (purge ? 'idle' : 'idle-free')
+        : (purge ? 'true' : 'free');
+    return invoke<bool>(method: ActionMethod.forceGc, data: data);
   }
 
   @override
@@ -484,16 +491,6 @@ abstract class ClashHandlerInterface with ClashInterface {
       data: params,
       timeout: const Duration(seconds: 120),
       defaultValue: Result.error('mergeProfiles timeout'),
-    );
-  }
-
-  @override
-  Future<Result<dynamic>> downloadProfile(String params) {
-    return invoke<Result<dynamic>>(
-      method: ActionMethod.downloadProfile,
-      data: params,
-      timeout: const Duration(minutes: 3),
-      defaultValue: Result.error('downloadProfile timeout'),
     );
   }
 

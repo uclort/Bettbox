@@ -11,6 +11,20 @@
 
 ### 当前上游融合基线
 
+- 2026-11-30 同步 Bettbox 正式 `v1.20.2 / main@21931595`（源码版本 `1.20.2+2026112601`）；上游未改写历史，`fdf5cd34`（v1.19.10）是祖先，直接 `git merge upstream/main`。Mihomo 稳定版仍为 `v1.19.34`（内核源码树随上游更新：Gost Relay/WebSocket、Shadowsocks、XHTTP、域名规则匹配，Mieru 升到 v3.40.0），`metacubex/tls` 仍为 v0.1.9（`replace` 副本无需更新）；Flutter 回退到 `3.47.9`（Dart 3.13，`pubspec.yaml` 要求 `>=3.13.0`，`custom-build.yml` 的 `FLUTTER_VERSION` 同步），Kotlin / AGP 回退到 2.4.0 / 9.1.1。
+  - 17 个冲突文件：7 个 `messages_*.dart`、`config.freezed.dart`、`state.g.dart` 取上游后用 `intl_utils` / `build_runner` 从合并后的源码重新生成；其余为 `AppPlugin.kt`、`core/common.go`、`core/patch.go`、`lib/common/updater.dart`、`lib/controller.dart`、`lib/views/about.dart`、`lib/views/connection/item.dart`、`windows/packaging/exe/inno_setup.iss`。
+  - 订阅下载回到 Dart（上游 `60489928`）：删除 `core/profile_download.go` 与 `writeDownloadedProfile`，`fetchProfileSource(url, downloadPath, {skipCertVerify, userAgent})` 直接用 dio 下载。修复 macOS setuid 内核用 `os.Create` 以 root 写 `.download` 临时文件、再被 `openInputFile` 判定 `unsafe input path` 的订阅更新失败；自定义直连下载参数随之取消。
+  - 备份范围改用上游 `BackupScope`（`all` / 仅订阅）：自定义 `backupData`、`_recoveryBettboxBackup`、`_recoveryWebDavShared` 等改为接收 `BackupScope` 并保留 `sharedOnly` 参数，WebDAV 恢复仍不清空本机配置、不按订阅地址改写 id、不恢复 Provider 缓存与托管脚本。
+  - 局域网访问：采用上游 `updateAllowLan` / `_ensureLanAccess`（Windows 打开局域网访问时引导添加仅限本地子网的防火墙规则，Android 17 提示本地网络权限）；Windows 安装器不再注册核心防火墙规则，只保留自定义 `ConfigureExistingHelperService` 与 `ShouldRelaunch`。
+  - 上游删除 `AppSettingProps.keepDockIcon`：Dock 继续完全跟随主窗口（`lib/common/window.dart` 的 `_syncDockIcon`），移除遗留的 `keepDockIcon` 同步，读取配置时照旧清理历史偏好。
+  - 进程图标采用上游 `lib/common/process_icon.dart`（Flutter 引擎原生解码、串行加载）；`item.dart` 保留自定义按实际尺寸缓存与淘汰。Flutter 3.47.9 的 `ResizeImage` 没有 `useLogicalSize`，改为按物理像素 `(逻辑尺寸 × dpr)` 解码，并用 `ImageConfiguration.empty` 取缓存 key。
+  - 修复 arb 中 `updateDownloading` 重复键（自定义进度文案覆盖官方无参文案，生成 `updateDownloading(Object)` 与上游调用不匹配）：删除自定义重复条目，恢复官方文案。
+  - 界面：接入上游贡献者气泡墙、仪表盘 IP 隐私占位、Windows / Linux 原生细标题栏、关于页非标准内核 Tag 提示（自定义版为完整内核，不显示）；保留自定义更新设置齿轮、Android 应用权限入口、悬浮总开关。
+  - Android：上游本地网络权限申请（请求码 1004）与自定义运行时权限（1003）合并；Android 17 通知栏网速刷新稳定性、TV 输入框软键盘时机跟随上游。
+  - 订阅/配置：接入上游合并订阅选择覆写脚本并自动剔除无法解析的节点、自身配置文件字段无法识别时只重置对应部分、恢复默认代理绕过域名、切换代理模式时按设置关闭现有连接、内置脚本兜底增强。
+  - 保留自定义：桌面 TUN 安全启动与失败回滚、内核初始化失败处理、系统代理失败回滚、Dock 跟随窗口、Tailscale 全部功能（节点、策略组、直连曲线、DNS 否定缓存清理）、WebDAV 共享同步、托盘特性、网络面板、Android 应用权限、自定义更新源与应用内安装、Windows Helper 安装器。
+  - 验证：`BETTBOX-CUSTOM` 融合前 96 个文件 294 处、融合后 97 个文件 299 处（逐文件只增不减）；`flutter analyze --no-pub` 无 error / warning（仅测试代码既有 36 条 info）；Flutter 全量 812 项通过（code_forge 需先 `cargo build --release` 重建 `libcode_forge.dylib`）；核心 `GOTOOLCHAIN=go1.25.9 go test -tags with_gvisor -skip TestLocalPingErrors ./...` 通过；`CGO_ENABLED=0` 下 darwin arm64/amd64、windows amd64/arm64、linux amd64 交叉编译通过；私有内核源码树、OpenSnell 补丁与指定目录回归由 `custom-sync.yml` 在打包前重建。
+
 - 2026-11-23 同步 Bettbox 正式 `v1.19.10 / main@fdf5cd34`（源码版本 `1.19.10+2026112301`）；Mihomo 稳定版仍为 `v1.19.34`，`metacubex/tls` 仍为 v0.1.9（`replace` 副本无需更新），Flutter 仍为 `3.50.1`；上游未改写历史，`upstream/main` 直接 `git merge`；上游未改工作流、Gradle、Manifest、plist。
   - 22 个冲突文件（7 个 `messages_*.dart` 取上游后用 `intl_utils` 从合并后的 arb 重新生成，`build_runner` 仅更新两处 provider 哈希）。上游日志重构 `12a9e36a`（`commonPrint.log/debug/warn/error(text, {module})`）造成的冲突一律保留自定义流程、日志改用上游措辞。
   - 被上游等价实现替代：关闭 IPv6 时 TUN 不加 IPv6（上游 `prepareRawTunIPv6` / `syncTunInet6`），删除 `ensureTunInet6` 与 `TestEnsureTunInet6`；`updateConfig` 运行中切换 IPv6 改调 `syncTunInet6`（见「macOS TUN、DNS 与唤醒恢复」）。

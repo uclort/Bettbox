@@ -205,16 +205,14 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m77(interface) =>
       "Другая VPN/TUN всё ещё активна (${interface}). Отключите её и повторите попытку.";
 
-  static String m78(progress) => "Загрузка обновления: ${progress}%";
+  static String m78(message) => "Ошибка обновления: ${message}";
 
-  static String m79(message) => "Ошибка обновления: ${message}";
-
-  static String m80(appName) =>
+  static String m79(appName) =>
       "Пакет новой версии готов. Для корректной работы перед обновлением запущенный ${appName} будет закрыт. Подтвердите, чтобы начать установку.";
 
-  static String m81(label) => "${label} должен быть URL";
+  static String m80(label) => "${label} должен быть URL";
 
-  static String m82(count) =>
+  static String m81(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', many: 'лет', other: 'лет')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -448,6 +446,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Фоновый водяной знак",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("Создать копию"),
+    "backupAll": MessageLookupByLibrary.simpleMessage("Все данные"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(
       "Резервное копирование",
     ),
@@ -471,6 +470,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "Неверный пароль резервной копии",
+    ),
+    "backupProfiles": MessageLookupByLibrary.simpleMessage("Только профили"),
+    "backupScopeAllDesc": MessageLookupByLibrary.simpleMessage(
+      "Профили и все настройки приложения",
+    ),
+    "backupScopeProfilesDesc": MessageLookupByLibrary.simpleMessage(
+      "Подписки, скрипты переопределения, узлы и управляемый режим",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage(
       "Резервное копирование успешно",
@@ -731,9 +737,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "direct": MessageLookupByLibrary.simpleMessage("Напрямую"),
     "directModeNoProxy": MessageLookupByLibrary.simpleMessage(
       "Режим прямого подключения, прокси нет",
-    ),
-    "directUpdate": MessageLookupByLibrary.simpleMessage(
-      "Обновлять через прямое подключение",
     ),
     "disableQuic": MessageLookupByLibrary.simpleMessage("Отключить QUIC"),
     "disableQuicDesc": MessageLookupByLibrary.simpleMessage(
@@ -996,7 +999,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "go": MessageLookupByLibrary.simpleMessage("Перейти"),
     "goDownload": MessageLookupByLibrary.simpleMessage("Перейти к загрузке"),
     "groupOrderTip": MessageLookupByLibrary.simpleMessage(
-      "Проверяются сверху вниз, перетащите для изменения порядка",
+      "Перетащите, чтобы изменить порядок групп; изменения вступят в силу после подтверждения и сохранения",
     ),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("Исправление шрифта"),
     "harmonyFontDesc": MessageLookupByLibrary.simpleMessage(
@@ -1092,6 +1095,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "Введите корректное сочетание клавиш",
     ),
+    "install": MessageLookupByLibrary.simpleMessage("Установить"),
     "installTime": MessageLookupByLibrary.simpleMessage("Время установки"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("Умный выбор"),
     "intelligentSelectedConfirm": MessageLookupByLibrary.simpleMessage(
@@ -1135,7 +1139,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Не удалось разрешить домен",
     ),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("Результаты"),
-    "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("Скрыть IP"),
+    "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage(
+      "Защита показа IP",
+    ),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage(
       "Предупреждение о риске IP",
     ),
@@ -1345,6 +1351,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Сохранять иконку приложения в Dock",
     ),
     "key": MessageLookupByLibrary.simpleMessage("Ключ"),
+    "lanFirewallTip": MessageLookupByLibrary.simpleMessage(
+      "Устройства в локальной сети не смогут подключиться к ядру Bettbox, пока это не разрешит брандмауэр. Добавить правило, разрешающее доступ только устройствам локальной подсети? Потребуются права администратора.",
+    ),
     "lanSharing": MessageLookupByLibrary.simpleMessage("Общий доступ в LAN"),
     "landingNode": MessageLookupByLibrary.simpleMessage("Выходной узел"),
     "landingNodeDesc": MessageLookupByLibrary.simpleMessage(
@@ -1371,6 +1380,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Резервное копирование данных в файл",
     ),
     "localFile": MessageLookupByLibrary.simpleMessage("Локальный файл"),
+    "localNetworkPermissionTip": MessageLookupByLibrary.simpleMessage(
+      "Для доступа из LAN нужно разрешение «Локальная сеть». Включите его для Bettbox в настройках системы.",
+    ),
     "localPing": MessageLookupByLibrary.simpleMessage("Локальный Ping"),
     "localPingAverage": MessageLookupByLibrary.simpleMessage("Средняя"),
     "localPingBytes": m35,
@@ -1781,7 +1793,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeTestFailed": MessageLookupByLibrary.simpleMessage("Недоступен"),
     "nodesSort": MessageLookupByLibrary.simpleMessage("Сортировка узлов"),
     "nonManagedRuleTip": MessageLookupByLibrary.simpleMessage(
-      "Профиль не в управляемом режиме, правило действует только для текущего профиля",
+      "Правило добавлено только в текущий профиль",
     ),
     "none": MessageLookupByLibrary.simpleMessage("Нет"),
     "notRecommended": MessageLookupByLibrary.simpleMessage("Не рекомендуется"),
@@ -2201,13 +2213,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Показать проверенные правила",
     ),
     "rule": MessageLookupByLibrary.simpleMessage("По правилам"),
+    "ruleAdded": MessageLookupByLibrary.simpleMessage("Правило добавлено"),
     "ruleCount": m67,
     "ruleCountIncluded": m68,
     "ruleHits": MessageLookupByLibrary.simpleMessage("Срабатывания правил"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("Провайдеры правил"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("Наборы правил"),
     "ruleSets": MessageLookupByLibrary.simpleMessage("Наборы правил"),
-    "ruleSort": MessageLookupByLibrary.simpleMessage("Порядок правил"),
+    "ruleSort": MessageLookupByLibrary.simpleMessage("Порядок групп"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Цель правила"),
     "ruleTypeDesc": m69,
     "ruleTypeName": m70,
@@ -2776,18 +2789,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить обновление",
     ),
-    "updateDownloading": m78,
-    "updateFailed": m79,
+    "updateDownloadStarted": MessageLookupByLibrary.simpleMessage(
+      "Загрузка обновления началась",
+    ),
+    "updateDownloaded": MessageLookupByLibrary.simpleMessage(
+      "Обновление загружено",
+    ),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage(
+      "Обновление загружается",
+    ),
+    "updateFailed": m78,
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось установить обновление",
     ),
     "updateInstalling": MessageLookupByLibrary.simpleMessage(
       "Открытие системного установщика...",
     ),
-    "updateReadyAppTip": m80,
-    "updateReadyVpnTip": MessageLookupByLibrary.simpleMessage(
-      "Пакет новой версии готов. Для корректной работы перед обновлением запущенная служба VPN будет остановлена. Подтвердите, чтобы начать установку.",
-    ),
+    "updateReadyAppTip": m79,
     "updateSettings": MessageLookupByLibrary.simpleMessage(
       "Настройки обновлений",
     ),
@@ -2799,7 +2817,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Получить профиль по URL"),
-    "urlTip": m81,
+    "urlTip": m80,
     "usageStyle": MessageLookupByLibrary.simpleMessage("Стиль трафика"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("Полосы"),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage(
@@ -2859,6 +2877,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "Файловая система не поддерживает file capabilities (xattr), выполнен откат на setuid",
     ),
-    "years": m82,
+    "years": m81,
   };
 }

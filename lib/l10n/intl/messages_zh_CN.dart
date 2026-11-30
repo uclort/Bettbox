@@ -185,16 +185,14 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m77(interface) => "检测到其他 VPN/TUN 仍在运行（${interface}），请关闭后重试。";
 
-  static String m78(progress) => "正在下载更新：${progress}%";
+  static String m78(message) => "更新失败：${message}";
 
-  static String m79(message) => "更新失败：${message}";
-
-  static String m80(appName) =>
+  static String m79(appName) =>
       "新版本安装包已下载就绪，为保障服务正常，升级前将会主动关闭正在运行中的 ${appName}，点击确认后开始安装";
 
-  static String m81(label) => "${label}必须为URL";
+  static String m80(label) => "${label}必须为URL";
 
-  static String m82(count) => "${Intl.plural(count, other: '年')}";
+  static String m81(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -339,6 +337,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "back": MessageLookupByLibrary.simpleMessage("返回"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("背景水印"),
     "backup": MessageLookupByLibrary.simpleMessage("备份"),
+    "backupAll": MessageLookupByLibrary.simpleMessage("备份所有数据"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("备份与恢复"),
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
       "通过 WebDAV 或本地同步数据",
@@ -355,6 +354,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "backupPasswordTip": MessageLookupByLibrary.simpleMessage("仅支持英文字母、数字和符号"),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage("备份密码错误"),
+    "backupProfiles": MessageLookupByLibrary.simpleMessage("仅备份配置文件"),
+    "backupScopeAllDesc": MessageLookupByLibrary.simpleMessage("配置文件及全部应用设置"),
+    "backupScopeProfilesDesc": MessageLookupByLibrary.simpleMessage(
+      "订阅、覆写脚本、单节点与托管配置",
+    ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("备份成功"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("内核配置"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage("全局修改内核配置"),
@@ -533,7 +537,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "direct": MessageLookupByLibrary.simpleMessage("直连"),
     "directModeNoProxy": MessageLookupByLibrary.simpleMessage("直连模式，暂无代理"),
-    "directUpdate": MessageLookupByLibrary.simpleMessage("通过直连更新"),
     "disableQuic": MessageLookupByLibrary.simpleMessage("禁用QUIC"),
     "disableQuicDesc": MessageLookupByLibrary.simpleMessage(
       "禁用 QUIC 以缓解特定网络问题",
@@ -728,7 +731,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "global": MessageLookupByLibrary.simpleMessage("全局"),
     "go": MessageLookupByLibrary.simpleMessage("前往"),
     "goDownload": MessageLookupByLibrary.simpleMessage("前往下载"),
-    "groupOrderTip": MessageLookupByLibrary.simpleMessage("自上而下依次匹配，拖动调整顺序"),
+    "groupOrderTip": MessageLookupByLibrary.simpleMessage("拖动调整分组顺序，确认并保存后生效"),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("字体修复"),
     "harmonyFontDesc": MessageLookupByLibrary.simpleMessage("使用内置字体解决显示异常问题"),
     "hasCacheChange": MessageLookupByLibrary.simpleMessage("是否缓存修改"),
@@ -789,6 +792,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "injectNodeDesc": MessageLookupByLibrary.simpleMessage("非托管模式下仅对当前配置生效"),
     "injectNodeEmpty": MessageLookupByLibrary.simpleMessage("当前配置加载后可选择代理组"),
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage("请输入正确的快捷键"),
+    "install": MessageLookupByLibrary.simpleMessage("安装"),
     "installTime": MessageLookupByLibrary.simpleMessage("安装时间"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("智能选择"),
     "intelligentSelectedConfirm": MessageLookupByLibrary.simpleMessage(
@@ -816,7 +820,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipLookupProxyExit": MessageLookupByLibrary.simpleMessage("默认节点 IP"),
     "ipLookupResolveFailed": MessageLookupByLibrary.simpleMessage("无法解析该域名"),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("查询结果"),
-    "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("隐藏 IP 显示"),
+    "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("保护 IP 显示"),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("IP 风险提示"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("较多"),
     "ipRiskAmountLow": MessageLookupByLibrary.simpleMessage("较少"),
@@ -964,6 +968,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "keepDockIcon": MessageLookupByLibrary.simpleMessage("常驻DOCK"),
     "keepDockIconDesc": MessageLookupByLibrary.simpleMessage("在 Dock 栏保留应用图标"),
     "key": MessageLookupByLibrary.simpleMessage("键"),
+    "lanFirewallTip": MessageLookupByLibrary.simpleMessage(
+      "系统防火墙放行后，局域网设备才能连接 Bettbox 内核。是否添加仅允许本地子网设备访问的防火墙规则？需要管理员授权。",
+    ),
     "lanSharing": MessageLookupByLibrary.simpleMessage("局域网共享"),
     "landingNode": MessageLookupByLibrary.simpleMessage("落地节点"),
     "landingNodeDesc": MessageLookupByLibrary.simpleMessage(
@@ -982,6 +989,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "local": MessageLookupByLibrary.simpleMessage("本地"),
     "localBackupDesc": MessageLookupByLibrary.simpleMessage("备份数据到本地"),
     "localFile": MessageLookupByLibrary.simpleMessage("本地文件"),
+    "localNetworkPermissionTip": MessageLookupByLibrary.simpleMessage(
+      "局域网代理需要「本地网络」权限，请在系统设置中为 Bettbox 开启。",
+    ),
     "localPing": MessageLookupByLibrary.simpleMessage("本地 Ping"),
     "localPingAverage": MessageLookupByLibrary.simpleMessage("平均延迟"),
     "localPingBytes": m35,
@@ -1281,9 +1291,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeShareUri": MessageLookupByLibrary.simpleMessage("节点分享(URI)"),
     "nodeTestFailed": MessageLookupByLibrary.simpleMessage("不可用"),
     "nodesSort": MessageLookupByLibrary.simpleMessage("节点排序"),
-    "nonManagedRuleTip": MessageLookupByLibrary.simpleMessage(
-      "非托管模式下，仅针对当前配置生效",
-    ),
+    "nonManagedRuleTip": MessageLookupByLibrary.simpleMessage("规则已添加，仅当前配置生效"),
     "none": MessageLookupByLibrary.simpleMessage("无"),
     "notRecommended": MessageLookupByLibrary.simpleMessage("不推荐"),
     "notSelectedTip": MessageLookupByLibrary.simpleMessage("当前代理组无法选中"),
@@ -1568,13 +1576,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routeTraceViewRules": MessageLookupByLibrary.simpleMessage("查看已检查的规则"),
     "rule": MessageLookupByLibrary.simpleMessage("规则"),
+    "ruleAdded": MessageLookupByLibrary.simpleMessage("规则已添加"),
     "ruleCount": m67,
     "ruleCountIncluded": m68,
     "ruleHits": MessageLookupByLibrary.simpleMessage("规则命中"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("规则提供者"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("规则集"),
     "ruleSets": MessageLookupByLibrary.simpleMessage("规则集"),
-    "ruleSort": MessageLookupByLibrary.simpleMessage("规则排序"),
+    "ruleSort": MessageLookupByLibrary.simpleMessage("分组排序"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("规则目标"),
     "ruleTypeDesc": m69,
     "ruleTypeName": m70,
@@ -2142,14 +2151,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpin": MessageLookupByLibrary.simpleMessage("取消置顶"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
     "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("更新下载失败"),
-    "updateDownloading": m78,
-    "updateFailed": m79,
+    "updateDownloadStarted": MessageLookupByLibrary.simpleMessage("开始下载新版本"),
+    "updateDownloaded": MessageLookupByLibrary.simpleMessage("新版本已下载完成"),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage("新版本正在下载中"),
+    "updateFailed": m78,
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage("更新安装失败"),
     "updateInstalling": MessageLookupByLibrary.simpleMessage("正在打开系统安装程序..."),
-    "updateReadyAppTip": m80,
-    "updateReadyVpnTip": MessageLookupByLibrary.simpleMessage(
-      "新版本安装包已下载就绪，为保障服务正常，升级前将会主动关闭正在运行中的 VPN 服务，点击确认后开始安装",
-    ),
+    "updateReadyAppTip": m79,
     "updateSettings": MessageLookupByLibrary.simpleMessage("更新设置"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新时间"),
     "updateTip": MessageLookupByLibrary.simpleMessage("升级提示"),
@@ -2159,7 +2167,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("通过 URL 获取配置文件"),
-    "urlTip": m81,
+    "urlTip": m80,
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量样式"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("条形"),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage("同心环"),
@@ -2199,6 +2207,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "文件系统不支持文件能力（xattr），已回退到 setuid",
     ),
-    "years": m82,
+    "years": m81,
   };
 }

@@ -199,16 +199,14 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m77(interface) =>
       "یک VPN/TUN دیگر همچنان فعال است (${interface}). آن را خاموش کنید و دوباره تلاش کنید.";
 
-  static String m78(progress) => "در حال دانلود به‌روزرسانی: ${progress}%";
+  static String m78(message) => "به‌روزرسانی ناموفق بود: ${message}";
 
-  static String m79(message) => "به‌روزرسانی ناموفق بود: ${message}";
-
-  static String m80(appName) =>
+  static String m79(appName) =>
       "بسته نسخه جدید آماده است. برای حفظ عملکرد سرویس، پیش از ارتقا ${appName} در حال اجرا بسته می‌شود. برای شروع نصب تأیید کنید.";
 
-  static String m81(label) => "${label} باید یک URL معتبر باشد";
+  static String m80(label) => "${label} باید یک URL معتبر باشد";
 
-  static String m82(count) => "${Intl.plural(count, other: '# سال')}";
+  static String m81(count) => "${Intl.plural(count, other: '# سال')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -429,6 +427,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "نشان پس‌زمینه",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("پشتیبان‌گیری"),
+    "backupAll": MessageLookupByLibrary.simpleMessage(
+      "پشتیبان‌گیری از تمام داده‌ها",
+    ),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(
       "پشتیبان‌گیری و بازیابی",
     ),
@@ -450,6 +451,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "رمز عبور پشتیبان نادرست است",
+    ),
+    "backupProfiles": MessageLookupByLibrary.simpleMessage(
+      "فقط پشتیبان‌گیری از پروفایل‌ها",
+    ),
+    "backupScopeAllDesc": MessageLookupByLibrary.simpleMessage(
+      "پروفایل‌ها و همه تنظیمات برنامه",
+    ),
+    "backupScopeProfilesDesc": MessageLookupByLibrary.simpleMessage(
+      "اشتراک‌ها، اسکریپت‌های اورراید، گره‌ها و حالت مدیریت‌شده",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage(
       "پشتیبان‌گیری با موفقیت انجام شد",
@@ -702,9 +712,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "direct": MessageLookupByLibrary.simpleMessage("مستقیم"),
     "directModeNoProxy": MessageLookupByLibrary.simpleMessage(
       "حالت مستقیم، پروکسی وجود ندارد",
-    ),
-    "directUpdate": MessageLookupByLibrary.simpleMessage(
-      "به‌روزرسانی با اتصال مستقیم",
     ),
     "disableQuic": MessageLookupByLibrary.simpleMessage("غیرفعال‌سازی QUIC"),
     "disableQuicDesc": MessageLookupByLibrary.simpleMessage(
@@ -959,7 +966,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "go": MessageLookupByLibrary.simpleMessage("رفتن"),
     "goDownload": MessageLookupByLibrary.simpleMessage("رفتن به دانلود"),
     "groupOrderTip": MessageLookupByLibrary.simpleMessage(
-      "از بالا به پایین بررسی می‌شود، برای تغییر ترتیب بکشید",
+      "برای تغییر ترتیب گروه‌ها بکشید؛ پس از تأیید و ذخیره اعمال می‌شود",
     ),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("ترمیم فونت"),
     "harmonyFontDesc": MessageLookupByLibrary.simpleMessage(
@@ -1051,6 +1058,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "لطفاً کلید میانبر معتبری وارد کنید",
     ),
+    "install": MessageLookupByLibrary.simpleMessage("نصب"),
     "installTime": MessageLookupByLibrary.simpleMessage("زمان نصب"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage(
       "انتخاب هوشمند",
@@ -1093,7 +1101,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("نتایج"),
     "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage(
-      "پنهان‌سازی IP",
+      "محافظت از نمایش IP",
     ),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("هشدار ریسک IP"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("زیاد"),
@@ -1292,6 +1300,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "نمایش آیکون برنامه در Dock",
     ),
     "key": MessageLookupByLibrary.simpleMessage("کلید"),
+    "lanFirewallTip": MessageLookupByLibrary.simpleMessage(
+      "تا زمانی که دیوارهٔ آتش سیستم اجازه ندهد، دستگاه‌های شبکهٔ محلی نمی‌توانند به هستهٔ Bettbox وصل شوند. قانونی اضافه شود که فقط به دستگاه‌های زیرشبکهٔ محلی اجازه دهد؟ تأیید مدیر لازم است.",
+    ),
     "lanSharing": MessageLookupByLibrary.simpleMessage(
       "اشتراک‌گذاری در شبکه محلی",
     ),
@@ -1316,6 +1327,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "پشتیبان‌گیری داده‌ها در فایل محلی",
     ),
     "localFile": MessageLookupByLibrary.simpleMessage("فایل محلی"),
+    "localNetworkPermissionTip": MessageLookupByLibrary.simpleMessage(
+      "دسترسی شبکهٔ محلی به مجوز «شبکهٔ محلی» نیاز دارد. آن را در تنظیمات سیستم برای Bettbox فعال کنید.",
+    ),
     "localPing": MessageLookupByLibrary.simpleMessage("Ping محلی"),
     "localPingAverage": MessageLookupByLibrary.simpleMessage("میانگین"),
     "localPingBytes": m35,
@@ -1720,7 +1734,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeTestFailed": MessageLookupByLibrary.simpleMessage("در دسترس نیست"),
     "nodesSort": MessageLookupByLibrary.simpleMessage("مرتب‌سازی گره‌ها"),
     "nonManagedRuleTip": MessageLookupByLibrary.simpleMessage(
-      "در حالت غیرمدیریت‌شده، این قانون فقط روی پروفایل فعلی اعمال می‌شود",
+      "قانون فقط به پروفایل فعلی افزوده شد",
     ),
     "none": MessageLookupByLibrary.simpleMessage("هیچکدام"),
     "notRecommended": MessageLookupByLibrary.simpleMessage("توصیه نمی‌شود"),
@@ -2144,6 +2158,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "نمایش قوانین بررسی‌شده",
     ),
     "rule": MessageLookupByLibrary.simpleMessage("قوانین"),
+    "ruleAdded": MessageLookupByLibrary.simpleMessage("قانون افزوده شد"),
     "ruleCount": m67,
     "ruleCountIncluded": m68,
     "ruleHits": MessageLookupByLibrary.simpleMessage("تطابق قوانین"),
@@ -2152,7 +2167,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("مجموعه قوانین"),
     "ruleSets": MessageLookupByLibrary.simpleMessage("مجموعه‌های قوانین"),
-    "ruleSort": MessageLookupByLibrary.simpleMessage("ترتیب قوانین"),
+    "ruleSort": MessageLookupByLibrary.simpleMessage("ترتیب گروه‌ها"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("مقصد قانون"),
     "ruleTypeDesc": m69,
     "ruleTypeName": m70,
@@ -2689,18 +2704,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
       "دانلود به‌روزرسانی ناموفق بود",
     ),
-    "updateDownloading": m78,
-    "updateFailed": m79,
+    "updateDownloadStarted": MessageLookupByLibrary.simpleMessage(
+      "دانلود نسخه جدید آغاز شد",
+    ),
+    "updateDownloaded": MessageLookupByLibrary.simpleMessage(
+      "نسخه جدید دانلود شد",
+    ),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage(
+      "نسخه جدید در حال دانلود است",
+    ),
+    "updateFailed": m78,
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
       "نصب به‌روزرسانی ناموفق بود",
     ),
     "updateInstalling": MessageLookupByLibrary.simpleMessage(
       "در حال باز کردن نصب‌کننده سیستم...",
     ),
-    "updateReadyAppTip": m80,
-    "updateReadyVpnTip": MessageLookupByLibrary.simpleMessage(
-      "بسته نسخه جدید آماده است. برای حفظ عملکرد سرویس، پیش از ارتقا سرویس VPN در حال اجرا متوقف می‌شود. برای شروع نصب تأیید کنید.",
-    ),
+    "updateReadyAppTip": m79,
     "updateSettings": MessageLookupByLibrary.simpleMessage("تنظیمات بروزرسانی"),
     "updateTime": MessageLookupByLibrary.simpleMessage("زمان به‌روزرسانی"),
     "updateTip": MessageLookupByLibrary.simpleMessage("اعلان ارتقا"),
@@ -2712,7 +2732,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "دریافت پروفایل از طریق آدرس URL",
     ),
-    "urlTip": m81,
+    "urlTip": m80,
     "usageStyle": MessageLookupByLibrary.simpleMessage("سبک نمایش مصرف"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("نواری"),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage(
@@ -2768,6 +2788,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "سیستم فایل از قابلیت‌های فایل (xattr) پشتیبانی نمی‌کند؛ به setuid بازگشت داده شد",
     ),
-    "years": m82,
+    "years": m81,
   };
 }

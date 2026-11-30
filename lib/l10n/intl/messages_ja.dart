@@ -191,16 +191,14 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m77(interface) =>
       "別の VPN/TUN がまだ実行中です（${interface}）。終了してから再試行してください。";
 
-  static String m78(progress) => "アップデートをダウンロード中：${progress}%";
+  static String m78(message) => "アップデートに失敗しました：${message}";
 
-  static String m79(message) => "アップデートに失敗しました：${message}";
-
-  static String m80(appName) =>
+  static String m79(appName) =>
       "新しいバージョンのパッケージの準備ができました。サービスを保護するため、アップグレード前に実行中の ${appName} を終了します。確認するとインストールを開始します。";
 
-  static String m81(label) => "${label} は有効なURLである必要があります";
+  static String m80(label) => "${label} は有効なURLである必要があります";
 
-  static String m82(count) => "${Intl.plural(count, other: '年')}";
+  static String m81(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -371,6 +369,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "back": MessageLookupByLibrary.simpleMessage("戻る"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("背景ウォーターマーク"),
     "backup": MessageLookupByLibrary.simpleMessage("バックアップ"),
+    "backupAll": MessageLookupByLibrary.simpleMessage("すべてのデータをバックアップ"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("バックアップと復元"),
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
       "WebDAVまたはローカルでデータを同期",
@@ -390,6 +389,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "バックアップパスワードが正しくありません",
+    ),
+    "backupProfiles": MessageLookupByLibrary.simpleMessage("プロファイルのみバックアップ"),
+    "backupScopeAllDesc": MessageLookupByLibrary.simpleMessage(
+      "プロファイルとすべてのアプリ設定",
+    ),
+    "backupScopeProfilesDesc": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプション、オーバーライドスクリプト、ノード、マネージドモード",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("バックアップ成功"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("カーネル設定"),
@@ -597,7 +603,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "directModeNoProxy": MessageLookupByLibrary.simpleMessage(
       "ダイレクトモード、プロキシなし",
     ),
-    "directUpdate": MessageLookupByLibrary.simpleMessage("直接接続で更新"),
     "disableQuic": MessageLookupByLibrary.simpleMessage("QUIC無効化"),
     "disableQuicDesc": MessageLookupByLibrary.simpleMessage(
       "特定の通信問題を緩和するためQUICを無効化",
@@ -811,7 +816,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "go": MessageLookupByLibrary.simpleMessage("移動"),
     "goDownload": MessageLookupByLibrary.simpleMessage("ダウンロードへ"),
     "groupOrderTip": MessageLookupByLibrary.simpleMessage(
-      "上から順に照合されます。ドラッグで並べ替え",
+      "ドラッグでグループの順序を変更（確認して保存すると反映されます）",
     ),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("フォント修復"),
     "harmonyFontDesc": MessageLookupByLibrary.simpleMessage(
@@ -889,6 +894,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "正しいショートカットキーを入力してください",
     ),
+    "install": MessageLookupByLibrary.simpleMessage("インストール"),
     "installTime": MessageLookupByLibrary.simpleMessage("インストール日時"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("スマート選択"),
     "intelligentSelectedConfirm": MessageLookupByLibrary.simpleMessage(
@@ -920,7 +926,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "このドメインを解決できません",
     ),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("検索結果"),
-    "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("IP表示を隠す"),
+    "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("IP表示を保護"),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("IP リスク警告"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("多い"),
     "ipRiskAmountLow": MessageLookupByLibrary.simpleMessage("少ない"),
@@ -1088,6 +1094,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Dock にアプリアイコンを表示",
     ),
     "key": MessageLookupByLibrary.simpleMessage("キー"),
+    "lanFirewallTip": MessageLookupByLibrary.simpleMessage(
+      "システムのファイアウォールで許可されるまで、LAN 上のデバイスは Bettbox コアに接続できません。ローカルサブネットのデバイスのみを許可するファイアウォール規則を追加しますか？管理者の承認が必要です。",
+    ),
     "lanSharing": MessageLookupByLibrary.simpleMessage("LAN共有"),
     "landingNode": MessageLookupByLibrary.simpleMessage("ランディングノード"),
     "landingNodeDesc": MessageLookupByLibrary.simpleMessage(
@@ -1108,6 +1117,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "local": MessageLookupByLibrary.simpleMessage("ローカル"),
     "localBackupDesc": MessageLookupByLibrary.simpleMessage("ローカルにデータをバックアップ"),
     "localFile": MessageLookupByLibrary.simpleMessage("ローカルファイル"),
+    "localNetworkPermissionTip": MessageLookupByLibrary.simpleMessage(
+      "LAN 共有には「ローカルネットワーク」権限が必要です。システム設定で Bettbox に許可してください。",
+    ),
     "localPing": MessageLookupByLibrary.simpleMessage("ローカル Ping"),
     "localPingAverage": MessageLookupByLibrary.simpleMessage("平均遅延"),
     "localPingBytes": m35,
@@ -1438,7 +1450,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeTestFailed": MessageLookupByLibrary.simpleMessage("利用不可"),
     "nodesSort": MessageLookupByLibrary.simpleMessage("ノードの並び替え"),
     "nonManagedRuleTip": MessageLookupByLibrary.simpleMessage(
-      "マネージドモードではないため、現在のプロファイルにのみ適用されます",
+      "ルールを追加しました（現在のプロファイルのみ）",
     ),
     "none": MessageLookupByLibrary.simpleMessage("なし"),
     "notRecommended": MessageLookupByLibrary.simpleMessage("非推奨"),
@@ -1764,13 +1776,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routeTraceViewRules": MessageLookupByLibrary.simpleMessage("確認したルールを表示"),
     "rule": MessageLookupByLibrary.simpleMessage("ルール"),
+    "ruleAdded": MessageLookupByLibrary.simpleMessage("ルールを追加しました"),
     "ruleCount": m67,
     "ruleCountIncluded": m68,
     "ruleHits": MessageLookupByLibrary.simpleMessage("ルールヒット"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("ルールプロバイダー"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("ルールセット"),
     "ruleSets": MessageLookupByLibrary.simpleMessage("ルールセット"),
-    "ruleSort": MessageLookupByLibrary.simpleMessage("ルールの順序"),
+    "ruleSort": MessageLookupByLibrary.simpleMessage("グループの順序"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("ルールターゲット"),
     "ruleTypeDesc": m69,
     "ruleTypeName": m70,
@@ -2217,18 +2230,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
       "アップデートのダウンロードに失敗しました",
     ),
-    "updateDownloading": m78,
-    "updateFailed": m79,
+    "updateDownloadStarted": MessageLookupByLibrary.simpleMessage(
+      "新バージョンのダウンロードを開始しました",
+    ),
+    "updateDownloaded": MessageLookupByLibrary.simpleMessage(
+      "新バージョンのダウンロードが完了しました",
+    ),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage(
+      "新バージョンをダウンロード中です",
+    ),
+    "updateFailed": m78,
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
       "アップデートのインストールに失敗しました",
     ),
     "updateInstalling": MessageLookupByLibrary.simpleMessage(
       "システムインストーラーを開いています...",
     ),
-    "updateReadyAppTip": m80,
-    "updateReadyVpnTip": MessageLookupByLibrary.simpleMessage(
-      "新しいバージョンのパッケージの準備ができました。サービスを保護するため、アップグレード前に実行中の VPN サービスを停止します。確認するとインストールを開始します。",
-    ),
+    "updateReadyAppTip": m79,
     "updateSettings": MessageLookupByLibrary.simpleMessage("アップデート設定"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新日時"),
     "updateTip": MessageLookupByLibrary.simpleMessage("アップグレードのお知らせ"),
@@ -2238,7 +2256,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URLから設定を取得"),
-    "urlTip": m81,
+    "urlTip": m80,
     "usageStyle": MessageLookupByLibrary.simpleMessage("使用量の表示"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("バー"),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage("同心リング"),
@@ -2282,6 +2300,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "ファイルシステムがファイルケーパビリティ（xattr）に対応していないため、setuid にフォールバックしました",
     ),
-    "years": m82,
+    "years": m81,
   };
 }

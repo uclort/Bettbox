@@ -38,7 +38,7 @@ env:
     codex/support-inline-provider-content
     codex/custom-in-app-updater
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  FLUTTER_VERSION: 3.50.1
+  FLUTTER_VERSION: 3.47.9
   GO_VERSION: 1.25.x
   # BETTBOX-CUSTOM: 上游 v1.19.9 起默认构建 lite 核心（去掉 Tailscale / gVisor 并锁定 mips 栈），
   # 自定义版一律用 --standard 完整核心，但保留原安装包文件名，已安装客户端按旧资产名匹配更新。

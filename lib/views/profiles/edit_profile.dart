@@ -59,12 +59,10 @@ class EditProfileViewState extends State<EditProfileView> {
   late bool autoUpdate;
   late bool managed = widget.profile.managed;
   late bool skipCertVerify = widget.profile.skipCertVerify;
-  late bool directUpdate = widget.profile.directUpdate;
   late String? userAgent = widget.profile.userAgent;
   late TextEditingController ageSecretKeyController;
   FocusNode? urlFocusNode;
   bool _obscureAgeSecretKey = true;
-  String? rawText;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final fileInfoNotifier = ValueNotifier<FileInfo?>(null);
   Uint8List? fileData;
@@ -119,7 +117,6 @@ class EditProfileViewState extends State<EditProfileView> {
       autoUpdate: autoUpdate,
       managed: managed,
       skipCertVerify: skipCertVerify,
-      directUpdate: directUpdate,
       userAgent: userAgent,
       autoUpdateDuration: Duration(
         minutes: int.parse(autoUpdateDurationController.text),
@@ -241,25 +238,32 @@ class EditProfileViewState extends State<EditProfileView> {
   }
 
   Future<void> _editProfileFile() async {
-    if (rawText == null) {
+    final currentBytes = fileData;
+    final String? memoryContent;
+    final String? diskPath;
+    if (currentBytes != null) {
+      final decoded = await globalState.appController.safeRun(
+        () => utf8.decode(currentBytes),
+      );
+      if (decoded == null) return;
+      memoryContent = decoded;
+      diskPath = null;
+    } else {
       final profilePath = await appPath.getProfilePath(widget.profile.id);
-      final file = File(profilePath);
-      if (await file.exists()) {
-        rawText = await file.readAsString();
-      }
+      if (!await File(profilePath).exists()) return;
+      memoryContent = null;
+      diskPath = profilePath;
     }
     if (!mounted) return;
     final title = widget.profile.label ?? widget.profile.id;
     final editorPage = EditorPage(
       title: title,
-      content: rawText!,
+      content: memoryContent ?? '',
+      contentPath: diskPath,
       onSave: (context, _, content) {
         _handleSaveEdit(context, content);
       },
       onPop: (context, _, content) async {
-        if (content == rawText) {
-          return true;
-        }
         final res = await globalState.showMessage(
           title: title,
           message: TextSpan(text: appLocalizations.hasCacheChange),
@@ -276,7 +280,6 @@ class EditProfileViewState extends State<EditProfileView> {
     if (data == null) {
       return;
     }
-    rawText = data;
     fileData = Uint8List.fromList(utf8.encode(data));
     if (!mounted) return;
     fileInfoNotifier.value = fileInfoNotifier.value?.copyWith(
@@ -349,7 +352,7 @@ class EditProfileViewState extends State<EditProfileView> {
   List<PopupMenuItemData> get _menuItems {
     final isUrl = widget.isNew || profile.type == ProfileType.url;
     return [
-      if (isUrl) ...[
+      if (isUrl)
         PopupMenuItemData(
           icon: skipCertVerify
               ? Icons.check_circle_rounded
@@ -357,14 +360,6 @@ class EditProfileViewState extends State<EditProfileView> {
           label: appLocalizations.skipCertVerify,
           onPressed: () => skipCertVerify = !skipCertVerify,
         ),
-        PopupMenuItemData(
-          icon: directUpdate
-              ? Icons.check_circle_rounded
-              : Icons.circle_outlined,
-          label: appLocalizations.directUpdate,
-          onPressed: () => directUpdate = !directUpdate,
-        ),
-      ],
       PopupMenuItemData(
         icon: Icons.security,
         label: appLocalizations.ageKeyGenerateTitle,
@@ -384,75 +379,90 @@ class EditProfileViewState extends State<EditProfileView> {
     final items = [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: TextFormField(
-          textInputAction: TextInputAction.next,
-          controller: labelController,
-          decoration: InputDecoration(labelText: appLocalizations.name),
-          validator: (String? value) {
-            if (!widget.isNew && (value == null || value.isEmpty)) {
-              return appLocalizations.profileNameNullValidationDesc;
-            }
-            return null;
-          },
-        ),
-      ),
-      if (widget.profile.type == ProfileType.url || widget.isNew) ...[
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextFormField(
-            focusNode: urlFocusNode,
+        child: TvTextField(
+          builder: (tv) => TextFormField(
+            focusNode: tv.focusNode,
+            readOnly: tv.readOnly,
+            showCursor: tv.showCursor,
             textInputAction: TextInputAction.next,
-            keyboardType: TextInputType.url,
-            controller: urlController,
-            maxLines: 5,
-            minLines: 1,
-            decoration: InputDecoration(labelText: appLocalizations.url),
-            onEditingComplete: widget.isNew
-                ? () => FocusManager.instance.primaryFocus?.unfocus()
-                : null,
+            controller: labelController,
+            decoration: InputDecoration(labelText: appLocalizations.name),
             validator: (String? value) {
-              if (value == null || value.isEmpty) {
-                return appLocalizations.profileUrlNullValidationDesc;
-              }
-              if (!value.isUrl) {
-                return appLocalizations.profileUrlInvalidValidationDesc;
+              if (!widget.isNew && (value == null || value.isEmpty)) {
+                return appLocalizations.profileNameNullValidationDesc;
               }
               return null;
             },
           ),
         ),
+      ),
+      if (widget.profile.type == ProfileType.url || widget.isNew) ...[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextFormField(
-            textInputAction: TextInputAction.next,
-            controller: ageSecretKeyController,
-            obscureText: _obscureAgeSecretKey,
-            maxLines: 1,
-            minLines: 1,
-            decoration: InputDecoration(
-              labelText: appLocalizations.ageSecretKeyOptional,
-              hintText: 'AGE-SECRET-KEY-...',
-              suffixIcon: IconButton(
-                icon: AppIcon(
-                  _obscureAgeSecretKey
-                      ? Icons.visibility
-                      : Icons.visibility_off,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _obscureAgeSecretKey = !_obscureAgeSecretKey;
-                  });
-                },
-              ),
-            ),
-            validator: (String? value) {
-              if (value != null && value.isNotEmpty) {
-                if (!value.startsWith('AGE-SECRET-KEY-')) {
-                  return appLocalizations.ageSecretKeyInvalidValidationDesc;
+          child: TvTextField(
+            focusNode: urlFocusNode,
+            builder: (tv) => TextFormField(
+              focusNode: tv.focusNode,
+              readOnly: tv.readOnly,
+              showCursor: tv.showCursor,
+              textInputAction: TextInputAction.next,
+              keyboardType: TextInputType.url,
+              controller: urlController,
+              maxLines: 5,
+              minLines: 1,
+              decoration: InputDecoration(labelText: appLocalizations.url),
+              onEditingComplete: widget.isNew
+                  ? () => FocusManager.instance.primaryFocus?.unfocus()
+                  : null,
+              validator: (String? value) {
+                if (value == null || value.isEmpty) {
+                  return appLocalizations.profileUrlNullValidationDesc;
                 }
-              }
-              return null;
-            },
+                if (!value.isUrl) {
+                  return appLocalizations.profileUrlInvalidValidationDesc;
+                }
+                return null;
+              },
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TvTextField(
+            builder: (tv) => TextFormField(
+              focusNode: tv.focusNode,
+              readOnly: tv.readOnly,
+              showCursor: tv.showCursor,
+              textInputAction: TextInputAction.next,
+              controller: ageSecretKeyController,
+              obscureText: _obscureAgeSecretKey,
+              maxLines: 1,
+              minLines: 1,
+              decoration: InputDecoration(
+                labelText: appLocalizations.ageSecretKeyOptional,
+                hintText: 'AGE-SECRET-KEY-...',
+                suffixIcon: IconButton(
+                  icon: AppIcon(
+                    _obscureAgeSecretKey
+                        ? Icons.visibility
+                        : Icons.visibility_off,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscureAgeSecretKey = !_obscureAgeSecretKey;
+                    });
+                  },
+                ),
+              ),
+              validator: (String? value) {
+                if (value != null && value.isNotEmpty) {
+                  if (!value.startsWith('AGE-SECRET-KEY-')) {
+                    return appLocalizations.ageSecretKeyInvalidValidationDesc;
+                  }
+                }
+                return null;
+              },
+            ),
           ),
         ),
         Padding(
@@ -472,25 +482,30 @@ class EditProfileViewState extends State<EditProfileView> {
         if (autoUpdate)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextFormField(
-              textInputAction: TextInputAction.next,
-              controller: autoUpdateDurationController,
-              decoration: InputDecoration(
-                labelText: appLocalizations.autoUpdateInterval,
+            child: TvTextField(
+              builder: (tv) => TextFormField(
+                focusNode: tv.focusNode,
+                readOnly: tv.readOnly,
+                showCursor: tv.showCursor,
+                textInputAction: TextInputAction.next,
+                controller: autoUpdateDurationController,
+                decoration: InputDecoration(
+                  labelText: appLocalizations.autoUpdateInterval,
+                ),
+                validator: (String? value) {
+                  if (value == null || value.isEmpty) {
+                    return appLocalizations
+                        .profileAutoUpdateIntervalNullValidationDesc;
+                  }
+                  try {
+                    int.parse(value);
+                  } catch (_) {
+                    return appLocalizations
+                        .profileAutoUpdateIntervalInvalidValidationDesc;
+                  }
+                  return null;
+                },
               ),
-              validator: (String? value) {
-                if (value == null || value.isEmpty) {
-                  return appLocalizations
-                      .profileAutoUpdateIntervalNullValidationDesc;
-                }
-                try {
-                  int.parse(value);
-                } catch (_) {
-                  return appLocalizations
-                      .profileAutoUpdateIntervalInvalidValidationDesc;
-                }
-                return null;
-              },
             ),
           ),
       ],
@@ -758,41 +773,53 @@ class _AgeKeyGeneratorDialogState extends State<_AgeKeyGeneratorDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 8),
-          TextField(
-            controller: _privateKeyController,
-            decoration: InputDecoration(
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-              labelText: appLocalizations.agePrivateKeyLabel,
-              suffixIcon: IconButton(
-                icon: const AppIcon(Icons.copy),
-                onPressed: () => _copyToClipboard(_privateKeyController.text),
+          TvTextField(
+            builder: (tv) => TextField(
+              focusNode: tv.focusNode,
+              readOnly: tv.readOnly,
+              showCursor: tv.showCursor,
+              controller: _privateKeyController,
+              decoration: InputDecoration(
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                labelText: appLocalizations.agePrivateKeyLabel,
+                suffixIcon: IconButton(
+                  icon: const AppIcon(Icons.copy),
+                  onPressed: () => _copyToClipboard(_privateKeyController.text),
+                ),
               ),
+              onChanged: (_) {
+                if (_helperText != null) {
+                  setState(() {
+                    _helperText = null;
+                  });
+                }
+              },
             ),
-            onChanged: (_) {
-              if (_helperText != null) {
-                setState(() {
-                  _helperText = null;
-                });
-              }
-            },
           ),
           const SizedBox(height: 24),
-          TextField(
-            controller: _publicKeyController,
+          TvTextField(
             readOnly: true,
-            decoration: InputDecoration(
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-              labelText: appLocalizations.agePublicKeyLabel,
-              helperText: _helperText,
-              helperMaxLines: 2,
-              helperStyle: _helperText == appLocalizations.agePrivateKeyRequired
-                  ? TextStyle(color: context.colorScheme.error)
-                  : (_helperText == appLocalizations.ageKeyPairGeneratedSuccess
-                        ? TextStyle(color: context.colorScheme.primary)
-                        : null),
-              suffixIcon: IconButton(
-                icon: const AppIcon(Icons.copy),
-                onPressed: () => _copyToClipboard(_publicKeyController.text),
+            builder: (tv) => TextField(
+              focusNode: tv.focusNode,
+              readOnly: tv.readOnly,
+              showCursor: tv.showCursor,
+              controller: _publicKeyController,
+              decoration: InputDecoration(
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                labelText: appLocalizations.agePublicKeyLabel,
+                helperText: _helperText,
+                helperMaxLines: 2,
+                helperStyle:
+                    _helperText == appLocalizations.agePrivateKeyRequired
+                    ? TextStyle(color: context.colorScheme.error)
+                    : (_helperText ==
+                              appLocalizations.ageKeyPairGeneratedSuccess
+                          ? TextStyle(color: context.colorScheme.primary)
+                          : null),
+                suffixIcon: IconButton(
+                  icon: const AppIcon(Icons.copy),
+                  onPressed: () => _copyToClipboard(_publicKeyController.text),
+                ),
               ),
             ),
           ),

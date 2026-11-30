@@ -192,16 +192,14 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m77(interface) =>
       "다른 VPN/TUN이 아직 실행 중입니다(${interface}). 종료한 후 다시 시도하세요.";
 
-  static String m78(progress) => "업데이트 다운로드 중: ${progress}%";
+  static String m78(message) => "업데이트 실패: ${message}";
 
-  static String m79(message) => "업데이트 실패: ${message}";
-
-  static String m80(appName) =>
+  static String m79(appName) =>
       "새 버전 설치 패키지가 준비되었습니다. 서비스 보호를 위해 업그레이드 전에 실행 중인 ${appName}을(를) 종료합니다. 확인을 누르면 설치를 시작합니다.";
 
-  static String m81(label) => "${label} 항목은 올바른 URL이어야 합니다";
+  static String m80(label) => "${label} 항목은 올바른 URL이어야 합니다";
 
-  static String m82(count) => "${Intl.plural(count, other: '#년')}";
+  static String m81(count) => "${Intl.plural(count, other: '#년')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -372,6 +370,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "back": MessageLookupByLibrary.simpleMessage("뒤로"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("배경 워터마크"),
     "backup": MessageLookupByLibrary.simpleMessage("백업"),
+    "backupAll": MessageLookupByLibrary.simpleMessage("모든 데이터 백업"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("백업 및 복구"),
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
       "WebDAV 또는 로컬로 데이터 동기화",
@@ -391,6 +390,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "백업 비밀번호가 올바르지 않습니다",
+    ),
+    "backupProfiles": MessageLookupByLibrary.simpleMessage("프로필만 백업"),
+    "backupScopeAllDesc": MessageLookupByLibrary.simpleMessage("프로필 및 모든 앱 설정"),
+    "backupScopeProfilesDesc": MessageLookupByLibrary.simpleMessage(
+      "구독, 오버라이드 스크립트, 노드, 관리 모드",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("백업 성공"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("코어 설정"),
@@ -598,7 +602,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "directModeNoProxy": MessageLookupByLibrary.simpleMessage(
       "직접 연결 모드, 프록시 없음",
     ),
-    "directUpdate": MessageLookupByLibrary.simpleMessage("직접 연결로 업데이트"),
     "disableQuic": MessageLookupByLibrary.simpleMessage("QUIC 비활성화"),
     "disableQuicDesc": MessageLookupByLibrary.simpleMessage(
       "특정 네트워크 문제를 완화하기 위해 QUIC 비활성화",
@@ -814,7 +817,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "go": MessageLookupByLibrary.simpleMessage("이동"),
     "goDownload": MessageLookupByLibrary.simpleMessage("다운로드 이동"),
     "groupOrderTip": MessageLookupByLibrary.simpleMessage(
-      "위에서부터 순서대로 매칭되며, 드래그하여 순서 변경",
+      "드래그하여 그룹 순서를 변경하세요. 확인 후 저장하면 적용됩니다",
     ),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("글꼴 복구"),
     "harmonyFontDesc": MessageLookupByLibrary.simpleMessage(
@@ -892,6 +895,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "올바른 단축키를 입력하세요",
     ),
+    "install": MessageLookupByLibrary.simpleMessage("설치"),
     "installTime": MessageLookupByLibrary.simpleMessage("설치 시간"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("스마트 선택"),
     "intelligentSelectedConfirm": MessageLookupByLibrary.simpleMessage(
@@ -925,7 +929,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "이 도메인을 확인할 수 없습니다",
     ),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("조회 결과"),
-    "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("IP 표시 숨기기"),
+    "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("IP 표시 보호"),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("IP 위험 알림"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("많음"),
     "ipRiskAmountLow": MessageLookupByLibrary.simpleMessage("적음"),
@@ -1087,6 +1091,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "keepDockIcon": MessageLookupByLibrary.simpleMessage("Dock에 고정"),
     "keepDockIconDesc": MessageLookupByLibrary.simpleMessage("Dock에 앱 아이콘 유지"),
     "key": MessageLookupByLibrary.simpleMessage("키"),
+    "lanFirewallTip": MessageLookupByLibrary.simpleMessage(
+      "시스템 방화벽에서 허용하기 전에는 LAN 기기가 Bettbox 코어에 연결할 수 없습니다. 로컬 서브넷 기기만 허용하는 방화벽 규칙을 추가할까요? 관리자 승인이 필요합니다.",
+    ),
     "lanSharing": MessageLookupByLibrary.simpleMessage("LAN 공유"),
     "landingNode": MessageLookupByLibrary.simpleMessage("랜딩 노드"),
     "landingNodeDesc": MessageLookupByLibrary.simpleMessage(
@@ -1107,6 +1114,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "local": MessageLookupByLibrary.simpleMessage("로컬"),
     "localBackupDesc": MessageLookupByLibrary.simpleMessage("로컬 파일로 데이터 백업"),
     "localFile": MessageLookupByLibrary.simpleMessage("로컬 파일"),
+    "localNetworkPermissionTip": MessageLookupByLibrary.simpleMessage(
+      "LAN 허용에는 \'로컬 네트워크\' 권한이 필요합니다. 시스템 설정에서 Bettbox에 허용해 주세요.",
+    ),
     "localPing": MessageLookupByLibrary.simpleMessage("로컬 Ping"),
     "localPingAverage": MessageLookupByLibrary.simpleMessage("평균 지연"),
     "localPingBytes": m35,
@@ -1439,7 +1449,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeTestFailed": MessageLookupByLibrary.simpleMessage("사용 불가"),
     "nodesSort": MessageLookupByLibrary.simpleMessage("노드 정렬"),
     "nonManagedRuleTip": MessageLookupByLibrary.simpleMessage(
-      "관리 모드가 아니므로 현재 프로필에만 적용됩니다",
+      "규칙이 추가되었습니다 (현재 프로필에만 적용)",
     ),
     "none": MessageLookupByLibrary.simpleMessage("없음"),
     "notRecommended": MessageLookupByLibrary.simpleMessage("권장하지 않음"),
@@ -1757,13 +1767,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routeTraceViewRules": MessageLookupByLibrary.simpleMessage("확인한 규칙 보기"),
     "rule": MessageLookupByLibrary.simpleMessage("규칙"),
+    "ruleAdded": MessageLookupByLibrary.simpleMessage("규칙이 추가되었습니다"),
     "ruleCount": m67,
     "ruleCountIncluded": m68,
     "ruleHits": MessageLookupByLibrary.simpleMessage("규칙 적중"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("규칙 프로바이더"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("규칙 세트"),
     "ruleSets": MessageLookupByLibrary.simpleMessage("규칙 세트"),
-    "ruleSort": MessageLookupByLibrary.simpleMessage("규칙 순서"),
+    "ruleSort": MessageLookupByLibrary.simpleMessage("그룹 순서"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("규칙 목적지"),
     "ruleTypeDesc": m69,
     "ruleTypeName": m70,
@@ -2206,16 +2217,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
       "업데이트 다운로드 실패",
     ),
-    "updateDownloading": m78,
-    "updateFailed": m79,
+    "updateDownloadStarted": MessageLookupByLibrary.simpleMessage(
+      "새 버전 다운로드를 시작했습니다",
+    ),
+    "updateDownloaded": MessageLookupByLibrary.simpleMessage(
+      "새 버전 다운로드가 완료되었습니다",
+    ),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage(
+      "새 버전을 다운로드하는 중입니다",
+    ),
+    "updateFailed": m78,
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage("업데이트 설치 실패"),
     "updateInstalling": MessageLookupByLibrary.simpleMessage(
       "시스템 설치 프로그램을 여는 중...",
     ),
-    "updateReadyAppTip": m80,
-    "updateReadyVpnTip": MessageLookupByLibrary.simpleMessage(
-      "새 버전 설치 패키지가 준비되었습니다. 서비스 보호를 위해 업그레이드 전에 실행 중인 VPN 서비스를 중지합니다. 확인을 누르면 설치를 시작합니다.",
-    ),
+    "updateReadyAppTip": m79,
     "updateSettings": MessageLookupByLibrary.simpleMessage("업데이트 설정"),
     "updateTime": MessageLookupByLibrary.simpleMessage("업데이트 시간"),
     "updateTip": MessageLookupByLibrary.simpleMessage("업그레이드 안내"),
@@ -2225,7 +2241,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL 주소로 프로필 가져오기"),
-    "urlTip": m81,
+    "urlTip": m80,
     "usageStyle": MessageLookupByLibrary.simpleMessage("사용량 스타일"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("막대"),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage("동심원"),
@@ -2269,6 +2285,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "파일 시스템이 파일 capability(xattr)를 지원하지 않아 setuid로 대체했습니다",
     ),
-    "years": m82,
+    "years": m81,
   };
 }
