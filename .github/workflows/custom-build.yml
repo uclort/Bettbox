@@ -1354,9 +1354,12 @@ jobs:
             exit 1
           fi
 
+          # BETTBOX-CUSTOM: 上游 1.20.0 起 Windows 构建附带便携版 zip，
+          # 自定义版继续只发布安装包，便携版不进入 Release。
           unexpected_assets="$(
             find release-assets -type f \
-              ! \( -name '*.apk' -o -name '*.exe' -o -name '*.dmg' \) \
+              ! \( -name '*.apk' -o -name '*.exe' -o -name '*.dmg' \
+                   -o -name '*portable.zip' \) \
               -print
           )"
           if [[ -n "${unexpected_assets}" ]]; then

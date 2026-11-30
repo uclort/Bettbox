@@ -22,6 +22,7 @@
   - 界面：接入上游贡献者气泡墙、仪表盘 IP 隐私占位、Windows / Linux 原生细标题栏、关于页非标准内核 Tag 提示（自定义版为完整内核，不显示）；保留自定义更新设置齿轮、Android 应用权限入口、悬浮总开关。
   - Android：上游本地网络权限申请（请求码 1004）与自定义运行时权限（1003）合并；Android 17 通知栏网速刷新稳定性、TV 输入框软键盘时机跟随上游。
   - 订阅/配置：接入上游合并订阅选择覆写脚本并自动剔除无法解析的节点、自身配置文件字段无法识别时只重置对应部分、恢复默认代理绕过域名、切换代理模式时按设置关闭现有连接、内置脚本兜底增强。
+  - Windows 便携版：上游 1.20.0 起构建产物新增 `windows-amd64-portable.zip`，自定义版继续只发布 apk / exe / dmg 安装包；`custom-build.yml` 的 Release 资产校验允许该文件存在但不发布，应用内更新源与安装包文件名不变。
   - 保留自定义：桌面 TUN 安全启动与失败回滚、内核初始化失败处理、系统代理失败回滚、Dock 跟随窗口、Tailscale 全部功能（节点、策略组、直连曲线、DNS 否定缓存清理）、WebDAV 共享同步、托盘特性、网络面板、Android 应用权限、自定义更新源与应用内安装、Windows Helper 安装器。
   - 验证：`BETTBOX-CUSTOM` 融合前 96 个文件 294 处、融合后 97 个文件 299 处（逐文件只增不减）；`flutter analyze --no-pub` 无 error / warning（仅测试代码既有 36 条 info）；Flutter 全量 812 项通过（code_forge 需先 `cargo build --release` 重建 `libcode_forge.dylib`）；核心 `GOTOOLCHAIN=go1.25.9 go test -tags with_gvisor -skip TestLocalPingErrors ./...` 通过；`CGO_ENABLED=0` 下 darwin arm64/amd64、windows amd64/arm64、linux amd64 交叉编译通过；私有内核源码树、OpenSnell 补丁与指定目录回归由 `custom-sync.yml` 在打包前重建。
 
