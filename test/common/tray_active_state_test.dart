@@ -163,9 +163,11 @@ void main() {
     await subject.showContextMenu(trayState: state, groups: []);
     final menu = calls.lastWhere((call) => call.method == 'setContextMenu');
     final items = ((menu.arguments as Map)['menu'] as Map)['items'] as List;
-    final more = items.cast<Map>().firstWhere((item) => item['label'] == '更多');
+    final more = items.cast<Map<dynamic, dynamic>>().firstWhere(
+      (item) => item['label'] == '更多',
+    );
     final moreItems = (more['submenu'] as Map)['items'] as List;
-    final update = moreItems.cast<Map>().firstWhere(
+    final update = moreItems.cast<Map<dynamic, dynamic>>().firstWhere(
       (item) => item['key'] == 'update-all-providers',
     );
     expect(update['label'], '更新全部提供者');

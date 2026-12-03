@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- BETTBOX-CUSTOM: 自定义更新器（app_updates）与上游安装器（cache/update）共用一个 FileProvider。 -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path
         name="app_updates"
         path="app_updates/" />
+    <cache-path
+        name="update"
+        path="update/" />
 </paths>

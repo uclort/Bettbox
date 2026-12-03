@@ -25,6 +25,7 @@ class ClashService extends ClashHandlerInterface {
   bool isStarting = false;
   bool _isDestroying = false;
   bool _unexpectedExitReported = false;
+  bool _isShuttingDownCore = false;
 
   bool get _usesHelper => windows?.usesHelper ?? false;
 
@@ -365,7 +366,9 @@ class ClashService extends ClashHandlerInterface {
 
   @override
   Future<Object?> sendMessage(String message) async {
-    if (_isDestroying || globalState.isExiting) {
+    // BETTBOX-CUSTOM: 退出时内核已失联不再抛 CoreDisconnectedException，直接跳过；
+    // 上游 1.20.4 的优雅关闭（ActionMethod.shutdown）在退出中仍需发出。
+    if (_isDestroying || (globalState.isExiting && !_isShuttingDownCore)) {
       return null;
     }
     if (_restartCompleter != null) {
@@ -447,6 +450,21 @@ class ClashService extends ClashHandlerInterface {
 
   @override
   shutdown() async {
+    if (!_isDestroying &&
+        _activeSocket != null &&
+        socketCompleter.isCompleted) {
+      _isShuttingDownCore = true;
+      try {
+        await invoke<bool>(
+          method: ActionMethod.shutdown,
+          timeout: const Duration(seconds: 5),
+        );
+      } catch (e) {
+        commonPrint.warn('Core shutdown failed: $e', module: 'IPC');
+      } finally {
+        _isShuttingDownCore = false;
+      }
+    }
     _isDestroying = true;
     if (_usesHelper) {
       await helperClient.stopCore();

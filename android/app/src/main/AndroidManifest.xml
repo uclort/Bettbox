@@ -215,9 +215,11 @@
             </intent-filter>
         </provider>
 
+        <!-- BETTBOX-CUSTOM: 同一个 FileProvider 类只能声明一次；自定义更新器用 .fileProvider，
+             上游 1.20.4 安装器用 .update，合并为多 authority，路径统一在 file_paths.xml。 -->
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileProvider"
+            android:authorities="${applicationId}.fileProvider;${applicationId}.update"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

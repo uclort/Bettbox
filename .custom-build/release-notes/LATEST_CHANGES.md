@@ -1,3 +1,11 @@
+### 2026-12-03 同步上游 Bettbox 1.20.4-pre1（按正式包发布）
+
+- 同步上游 Bettbox `v1.20.4-pre1`（`main@84fa2816`，源码版本 `1.20.4+2026120101`），在 1.20.3 基础上增量合入；Mihomo、Flutter 版本不变。
+- 接入上游改动：退出时内核先优雅关闭 TUN 再结束；Android 窗口失焦（如下拉通知栏、分屏）时保持前台状态，仪表盘继续刷新；小窗口下消息遮罩显示修复；导出 YAML 时避免超长键被写成复杂键；Windows 安装器先正常退出主程序再停止 Helper 服务。
+- Android：上游新增的「用系统默认安装器安装更新」与自定义应用内更新共用一个 FileProvider（两个 authority），互不影响。
+- 自定义流程保持不变：内核异常退出处理（退出过程中不再报错，仅放行上游的优雅关闭请求）、Windows Helper 安装器、自定义更新源与应用内安装，以及上一版的托盘「更新全部提供者」。
+- 验证：`flutter analyze --no-pub` 无 error / warning；Flutter 全量 813 项通过；核心 `go test -tags with_gvisor ./...` 除本机 Fake-IP 环境导致的 `TestLocalPingErrors` 外全部通过。
+
 ### 2026-12-03 同步上游 Bettbox 1.20.3 正式版，托盘新增「更新全部提供者」
 
 - 同步上游 Bettbox `v1.20.3`（标签 `a8c275d9`，源码版本 `1.20.3+2026120101`）；上游 main 已到 1.20.4-pre1，本次只合到 1.20.3。Mihomo 仍为 `v1.19.34`，Flutter 仍为 3.47.9。
