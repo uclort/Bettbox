@@ -6,9 +6,9 @@
     <description>Bettbox 自定义版本更新源</description>
     <language>zh-CN</language>
     <item>
-      <title>Bettbox 1.20.4+2090000279</title>
-      <pubDate>Thu, 03 Dec 2026 02:36:11 +0000</pubDate>
-      <link>https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4+2090000279</link>
+      <title>Bettbox 1.20.4+2090000280</title>
+      <pubDate>Thu, 03 Dec 2026 03:17:43 +0000</pubDate>
+      <link>https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4+2090000280</link>
       <description><![CDATA[<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https:;">
@@ -31,7 +31,7 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 <li>托盘显示策略组：在菜单栏图标旁（Windows 为悬浮提示）显示指定策略组的名称、节点、完整链路或节点延迟（如 <code class="notranslate">节点 (86ms)</code>），可放在网速前或后，设置页可实时预览效果；全局模式固定显示 GLOBAL、直连模式显示 DIRECT</li>
 <li>托盘菜单给被固定的自动组（Fallback、URLTest 手动指定过节点）在组名前加锁标记，一眼看出当前不是按顺序选择；链路和托盘显示策略组中，被固定的组和它固定到的目标都在名称前带锁</li>
 <li>托盘里可直接点选 Fallback、URLTest 的节点：点击即固定（对号变锁），再点恢复自动选择，与窗口操作一致</li>
-<li>托盘「更多」新增「更新全部提供者」：一键更新所有代理与规则提供者，与首页 INFO →「外部资源 → 提供者」右上角的全部更新联动，进行中托盘项置灰、页面同步显示更新状态</li>
+<li>托盘「更多」新增「更新全部提供者」：一键更新所有代理与规则提供者，与首页 INFO →「外部资源 → 提供者」右上角的全部更新联动，进行中托盘项置灰、页面同步显示更新状态；更新结束发系统通知，成功、部分失败、全部失败分别提示，失败时列出提供者名称（macOS、Windows、Android）</li>
 <li>侧边栏图标、面板标题等界面自定义，隐藏策略组，Inline Provider 内容查看</li>
 <li>Android 应用权限页，本地网络权限运行时申请</li>
 <li>应用内更新：Android 下载并安装，桌面端使用自定义更新源</li>
@@ -99,11 +99,11 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 <li>Windows 跟随上游正式包，打包时关闭 sing-tun 对网卡开启的 IP 转发</li>
 </ul>
 <hr>
-<p dir="auto">构建版本 <code class="notranslate">1.20.4+2090000279</code>，提交 <code class="notranslate">7a0f2f3a70c5</code>，自定义内核 <code class="notranslate">e2b1688721c1</code>。Windows 与 macOS 安装包未做商业代码签名；Android 使用 Bettbox 自定义版固定 Release 签名。</p>
-<footer><a href="https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4%2B2090000279">查看完整发布页</a></footer></body></html>]]></description>
-      <sparkle:version>2090000279</sparkle:version>
-      <sparkle:shortVersionString>1.20.4+2090000279</sparkle:shortVersionString>
-      <enclosure url="https://github.com/uclort/Bettbox/releases/download/custom-v1.20.4+2090000279/Bettbox-1.20.4-windows-amd64-setup.exe" length="39784143" type="application/octet-stream" sparkle:os="windows" sparkle:dsaSignature="MD0CHQCGEHlWkj32rMxtQG0S/DMd5J384vEBJGNGPI7LAhww9Twip9xe5+BvxVfR8q3Gh59D79oV7ZWNVPsI" />
+<p dir="auto">构建版本 <code class="notranslate">1.20.4+2090000280</code>，提交 <code class="notranslate">dd9aff3ef3a2</code>，自定义内核 <code class="notranslate">e2b1688721c1</code>。Windows 与 macOS 安装包未做商业代码签名；Android 使用 Bettbox 自定义版固定 Release 签名。</p>
+<footer><a href="https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4%2B2090000280">查看完整发布页</a></footer></body></html>]]></description>
+      <sparkle:version>2090000280</sparkle:version>
+      <sparkle:shortVersionString>1.20.4+2090000280</sparkle:shortVersionString>
+      <enclosure url="https://github.com/uclort/Bettbox/releases/download/custom-v1.20.4+2090000280/Bettbox-1.20.4-windows-amd64-setup.exe" length="39789213" type="application/octet-stream" sparkle:os="windows" sparkle:dsaSignature="MDwCHE1DDy87Uyw9NKhNUXPX49UynY5/QfBOGWmedXYCHEAb6nmolwjdL8Q6Mj+BWMiN6L26njvn+NCYCjE=" />
     </item>
   </channel>
 </rss>
