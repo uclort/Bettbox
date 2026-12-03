@@ -6,9 +6,9 @@
     <description>Bettbox 自定义版本更新源</description>
     <language>zh-CN</language>
     <item>
-      <title>Bettbox 1.20.2+2090000277</title>
-      <pubDate>Mon, 30 Nov 2026 06:58:33 +0000</pubDate>
-      <link>https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.2+2090000277</link>
+      <title>Bettbox 1.20.4+2090000279</title>
+      <pubDate>Thu, 03 Dec 2026 02:36:11 +0000</pubDate>
+      <link>https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4+2090000279</link>
       <description><![CDATA[<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https:;">
@@ -19,7 +19,7 @@ h1,h2,h3 { line-height: 1.35; } h1 { font-size: 22px; } h2 { font-size: 18px; } 
 pre { white-space: pre-wrap; } code { font-size: .92em; }
 img,table { max-width: 100%; } table { border-collapse: collapse; } td,th { border: 1px solid #888; padding: 6px; }
 a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; padding-top: 12px; }
-</style></head><body><p dir="auto">基于上游 Bettbox <code class="notranslate">1.20.2+2026112601</code>（<code class="notranslate">main@2193159511eb</code>）构建。</p>
+</style></head><body><p dir="auto">基于上游 Bettbox <code class="notranslate">1.20.4+2026120101</code>（<code class="notranslate">main@84fa28168412</code>）构建。</p>
 <h2 dir="auto">新增</h2>
 <ul dir="auto">
 <li>内置 Tailscale 节点：内核作为独立设备加入 Tailnet，支持浏览器登录或 Auth Key 两种接入方式、设备列表与出口节点；桌面端另有「Tailscale App 共存」开关；设置入口位于「内核配置 → Tailscale」</li>
@@ -31,12 +31,14 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 <li>托盘显示策略组：在菜单栏图标旁（Windows 为悬浮提示）显示指定策略组的名称、节点、完整链路或节点延迟（如 <code class="notranslate">节点 (86ms)</code>），可放在网速前或后，设置页可实时预览效果；全局模式固定显示 GLOBAL、直连模式显示 DIRECT</li>
 <li>托盘菜单给被固定的自动组（Fallback、URLTest 手动指定过节点）在组名前加锁标记，一眼看出当前不是按顺序选择；链路和托盘显示策略组中，被固定的组和它固定到的目标都在名称前带锁</li>
 <li>托盘里可直接点选 Fallback、URLTest 的节点：点击即固定（对号变锁），再点恢复自动选择，与窗口操作一致</li>
+<li>托盘「更多」新增「更新全部提供者」：一键更新所有代理与规则提供者，与首页 INFO →「外部资源 → 提供者」右上角的全部更新联动，进行中托盘项置灰、页面同步显示更新状态</li>
 <li>侧边栏图标、面板标题等界面自定义，隐藏策略组，Inline Provider 内容查看</li>
 <li>Android 应用权限页，本地网络权限运行时申请</li>
 <li>应用内更新：Android 下载并安装，桌面端使用自定义更新源</li>
 <li>更新设置：关于页「检查更新」旁的齿轮可开关「自动更新」（默认开），关闭后启动时不再检查更新</li>
 <li>托管脚本与自定义分流增强：自定义分流优先匹配、子母项共存时子项自动靠前，分流列表展示关联规则集，添加规则后可一键跳转</li>
 <li>关于页新增贡献者气泡墙；仪表盘 IP 隐藏改为隐私保护占位</li>
+<li>跟随上游 1.20.3：节点库可添加 Tailscale、ZeroTier、EasyTier 组网节点（与内置 Tailscale 节点互不影响）；DNS 配置查看、DNS 解析追踪与路由追踪（traceroute）工具；订阅可选发送 HWID 请求头；进程规则支持多个包名</li>
 </ul>
 <h2 dir="auto">优化</h2>
 <ul dir="auto">
@@ -45,7 +47,7 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 <li>macOS 网络切换、睡眠唤醒后自动恢复 TUN、DNS 与系统代理</li>
 <li>内核重启与配置切换串行执行，避免启动竞态</li>
 <li>内置 Tailscale 节点在更新订阅、重载配置时不再重启，Tailnet 连接不中断；配置生效后提前启动</li>
-<li>同步上游 Bettbox 1.20.2 正式版：合并订阅选择覆写脚本并剔除无效节点、仅订阅备份范围、托管脚本与分流增强、贡献者墙、Windows / Linux 原生细标题栏、Windows 标准便携版，以及 1.19.10 的从连接快速创建规则、按配置文件设置下载选项、批量导入节点、日志精简、托管脚本卡片简化，1.19.9 的节点库与落地节点、共享规则、Phosphor 图标、首页更新提示角标，1.19.8 的配置合并与托管脚本、配置切换方式、智能停止、流量统计、策略组标签栏等；WebDAV 同步按配置文件保留各自的覆写脚本选择，不改写本机配置、不覆盖托管脚本</li>
+<li>同步上游 Bettbox 1.20.3 正式版：Android 服务引擎改为 FFI、流量轮询与低内存处理优化、脚本缓存按内容计算、合并订阅保持成员顺序，以及 1.20.2 的合并订阅选择覆写脚本并剔除无效节点、仅订阅备份范围、托管脚本与分流增强、贡献者墙、Windows / Linux 原生细标题栏、Windows 标准便携版，1.19.10 的从连接快速创建规则、按配置文件设置下载选项、批量导入节点、日志精简、托管脚本卡片简化，1.19.9 的节点库与落地节点、共享规则、Phosphor 图标、首页更新提示角标，1.19.8 的配置合并与托管脚本、配置切换方式、智能停止、流量统计、策略组标签栏等；WebDAV 同步按配置文件保留各自的覆写脚本选择，不改写本机配置、不覆盖托管脚本</li>
 <li>大体积配置文件的加载与查找更快、内存更省；覆写脚本与托管配置解析移入 QuickJS，二次启动明显加快；站点图标改用 Flutter 引擎原生解码</li>
 <li>首页更新角标与应用内更新统一走自定义更新源，不会下载官方安装包</li>
 <li>网络面板进程图标：已结束连接的图标变淡，按实际尺寸缓存并及时释放</li>
@@ -72,6 +74,9 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 <li>macOS 在有公网 IPv6 的网络下开启 TUN 失败、无法联网（<code class="notranslate">add route: ff02:1::/32: network is unreachable</code>），订阅排除 <code class="notranslate">ff02::fb</code> 等组播地址时触发</li>
 <li>跟随上游 1.19.10：测速卡住、FakeIP 网段未走 TUN、出站没有 IPv6 时 TUN 仍启用 IPv6、Linux Wayland 托盘显示后黑窗、DIRECT 的 UDP 复用正在使用的源端口；DIRECT 节点的 UDP 同样支持 <code class="notranslate">allow-other-interface</code> 回退</li>
 <li>macOS 更新订阅报 <code class="notranslate">unsafe input path</code>、订阅无法更新：内核以 root 下载订阅时写出的临时文件随后被权限校验拒绝，订阅下载改回应用内完成后不再出现</li>
+<li>外部资源页「全部更新」中某个提供者更新出错时，它的更新状态会一直转圈</li>
+<li>跟随上游 1.20.4-pre1：退出时先优雅关闭 TUN 再结束内核、Android 失焦（下拉通知栏、分屏）时仪表盘停止刷新、小窗口下消息遮罩异常、导出 YAML 时超长键被写成复杂键、Windows 安装器升级时先正常退出主程序再停止 Helper 服务</li>
+<li>跟随上游 1.20.3：DNS 工具的 hosts 处理、空的备用 DNS 步骤不再显示</li>
 <li>跟随上游 1.20.2：合并订阅使用外部脚本时节点丢失、应用自身配置文件字段无法识别时只重置该部分、恢复京东/知乎/QQ 等默认代理绕过域名、切换代理模式时按设置自动关闭现有连接、Android 17 通知栏网速刷新稳定性、Android TV 输入框只在确认键时唤起软键盘</li>
 </ul>
 <h2 dir="auto">移除</h2>
@@ -94,11 +99,11 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 <li>Windows 跟随上游正式包，打包时关闭 sing-tun 对网卡开启的 IP 转发</li>
 </ul>
 <hr>
-<p dir="auto">构建版本 <code class="notranslate">1.20.2+2090000277</code>，提交 <code class="notranslate">da5d865eeef7</code>，自定义内核 <code class="notranslate">5fa2274c6979</code>。Windows 与 macOS 安装包未做商业代码签名；Android 使用 Bettbox 自定义版固定 Release 签名。</p>
-<footer><a href="https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.2%2B2090000277">查看完整发布页</a></footer></body></html>]]></description>
-      <sparkle:version>2090000277</sparkle:version>
-      <sparkle:shortVersionString>1.20.2+2090000277</sparkle:shortVersionString>
-      <enclosure url="https://github.com/uclort/Bettbox/releases/download/custom-v1.20.2+2090000277/Bettbox-1.20.2-windows-arm64-setup.exe" length="37483472" type="application/octet-stream" sparkle:os="windows" sparkle:dsaSignature="MD0CHCt4wiLtaxiqigFBw0SYQLsujaVZXEVopHe5LBsCHQCS2Ha0oZjEFhXS8arjQ2dRbFrNjcrm523JEpvI" />
+<p dir="auto">构建版本 <code class="notranslate">1.20.4+2090000279</code>，提交 <code class="notranslate">7a0f2f3a70c5</code>，自定义内核 <code class="notranslate">e2b1688721c1</code>。Windows 与 macOS 安装包未做商业代码签名；Android 使用 Bettbox 自定义版固定 Release 签名。</p>
+<footer><a href="https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4%2B2090000279">查看完整发布页</a></footer></body></html>]]></description>
+      <sparkle:version>2090000279</sparkle:version>
+      <sparkle:shortVersionString>1.20.4+2090000279</sparkle:shortVersionString>
+      <enclosure url="https://github.com/uclort/Bettbox/releases/download/custom-v1.20.4+2090000279/Bettbox-1.20.4-windows-arm64-setup.exe" length="37601255" type="application/octet-stream" sparkle:os="windows" sparkle:dsaSignature="MDwCHAtkZGvgPckJbHD6ktgcNPZfMps1dEb6kckyrAECHBA50+qJoObylV9bSJeG6POw7jmdNlvM6ItC06k=" />
     </item>
   </channel>
 </rss>
