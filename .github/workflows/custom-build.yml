@@ -323,7 +323,8 @@ jobs:
           manifest="android/app/src/main/AndroidManifest.xml"
           file_paths="android/app/src/main/res/xml/file_paths.xml"
           grep -Fq 'android:name="androidx.core.content.FileProvider"' "${manifest}"
-          grep -Fq 'android:authorities="${applicationId}.fileProvider"' "${manifest}"
+          # BETTBOX-CUSTOM: 与上游 1.20.4 安装器共用 provider，authorities 可能是以分号分隔的多个值。
+          grep -Eq 'android:authorities="([^"]*;)?\$\{applicationId\}\.fileProvider(;[^"]*)?"' "${manifest}"
           grep -Fq 'android:resource="@xml/file_paths"' "${manifest}"
           grep -Fq 'path="app_updates/"' "${file_paths}"
 
