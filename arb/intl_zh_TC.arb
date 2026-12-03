@@ -1578,5 +1578,11 @@
   "overlayCommentEasytierPeers": "入口節點，可替換為自建伺服器位址",
   "trayUpdateAllProviders": "更新全部提供者",
   "trayUpdatingAllProviders": "正在更新提供者…",
-  "trayNoProviders": "目前設定檔沒有提供者"
+  "trayNoProviders": "目前設定檔沒有提供者",
+  "providersUpdatedTitle": "提供者更新完成",
+  "providersUpdatedBody": "已更新 {count} 個提供者",
+  "providersUpdateFailedTitle": "提供者更新失敗",
+  "providersUpdatePartialTitle": "部分提供者更新失敗",
+  "providersUpdateFailedBody": "{count} 個失敗：{names}",
+  "providersUpdatePartialBody": "成功 {succeeded} 個，失敗 {failed} 個：{names}"
 }

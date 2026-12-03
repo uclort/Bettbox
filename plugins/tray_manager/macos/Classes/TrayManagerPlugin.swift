@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import UserNotifications
 
 let kEventOnTrayIconMouseDown = "onTrayIconMouseDown"
 let kEventOnTrayIconMouseUp = "onTrayIconMouseUp"
@@ -79,11 +80,48 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         case "popUpContextMenu":
             popUpContextMenu(call, result: result)
             break
+        case "showNotification":
+            showNotification(call, result: result)
+            break
         default:
             result(FlutterMethodNotImplemented)
         }
     }
     
+    // BETTBOX-CUSTOM: 发系统通知（如「更新全部提供者」的结果）。首次调用时申请通知权限；
+    // 未授权或系统不支持时返回 false，由 Dart 端改用 osascript 兜底。
+    private func showNotification(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        let args = call.arguments as? [String: Any] ?? [:]
+        let title = args["title"] as? String ?? ""
+        let body = args["body"] as? String ?? ""
+        guard #available(macOS 10.14, *) else {
+            result(false)
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        if center.delegate == nil {
+            center.delegate = TrayNotificationPresenter.shared
+        }
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else {
+                DispatchQueue.main.async { result(false) }
+                return
+            }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+            let request = UNNotificationRequest(
+                identifier: UUID().uuidString,
+                content: content,
+                trigger: nil
+            )
+            center.add(request) { error in
+                DispatchQueue.main.async { result(error == nil) }
+            }
+        }
+    }
+
     //    private func _init() {
     //        statusItem = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
     //        if let button = statusItem.button {
@@ -293,5 +331,23 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         _isMenuOpen = false
         channel.invokeMethod("onMenuClose", arguments: nil, result: nil)
         trayIcon?.statusItem?.menu = nil
+    }
+}
+
+// BETTBOX-CUSTOM: 应用在前台时系统默认不显示通知横幅，这里让它照常显示。
+@available(macOS 10.14, *)
+final class TrayNotificationPresenter: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = TrayNotificationPresenter()
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        if #available(macOS 11.0, *) {
+            completionHandler([.banner, .list, .sound])
+        } else {
+            completionHandler([.alert, .sound])
+        }
     }
 }

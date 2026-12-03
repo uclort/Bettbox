@@ -1010,6 +1010,7 @@ class AppController {
   Future<String> updateExpandedProviders(
     List<String> names, {
     String? content,
+    List<String>? failedNames,
   }) async {
     final profile = _loadedProfile;
     if (profile == null || names.isEmpty) return '';
@@ -1030,6 +1031,7 @@ class AppController {
         }
       } catch (e) {
         messages.add('$name: $e');
+        failedNames?.add(name);
       }
     }
     await updateProviders();
@@ -1039,6 +1041,8 @@ class AppController {
 
   // BETTBOX-CUSTOM: 「更新全部提供者」由外部资源页右上角按钮与托盘「更多」共用。
   // 全部更新进行中时再次触发直接复用同一个任务，页面的转圈状态与托盘菜单项同步。
+  // 每次批量更新结束都发系统通知（成功 / 部分失败 / 全部失败）；
+  // 托盘触发时（fromTray）不弹应用内错误对话框，没有提供者也用系统通知提示。
   Future<void>? _updatingAllProviders;
 
   bool get isUpdatingAllProviders => _updatingAllProviders != null;
@@ -1046,13 +1050,13 @@ class AppController {
   Future<void> updateExternalProviders({
     String? type,
     TextStyle? messageStyle,
-    bool loadIfEmpty = false,
+    bool fromTray = false,
   }) {
     if (type != null) {
       return _runExternalProvidersUpdate(
         type: type,
         messageStyle: messageStyle,
-        loadIfEmpty: loadIfEmpty,
+        fromTray: fromTray,
       );
     }
     final running = _updatingAllProviders;
@@ -1061,7 +1065,7 @@ class AppController {
     task =
         _runExternalProvidersUpdate(
           messageStyle: messageStyle,
-          loadIfEmpty: loadIfEmpty,
+          fromTray: fromTray,
         ).whenComplete(() {
           if (identical(_updatingAllProviders, task)) {
             _updatingAllProviders = null;
@@ -1076,9 +1080,9 @@ class AppController {
   Future<void> _runExternalProvidersUpdate({
     String? type,
     TextStyle? messageStyle,
-    bool loadIfEmpty = false,
+    bool fromTray = false,
   }) async {
-    if (loadIfEmpty && _ref.read(providersProvider).isEmpty) {
+    if (fromTray && _ref.read(providersProvider).isEmpty) {
       await updateProviders();
     }
     final allProviders = _ref.read(providersProvider);
@@ -1087,13 +1091,17 @@ class AppController {
         : allProviders.where((p) => p.type == type).toList();
 
     if (providers.isEmpty) {
-      if (loadIfEmpty) {
-        globalState.showNotifier(appLocalizations.trayNoProviders);
+      if (fromTray) {
+        await showSystemNotification(
+          title: appLocalizations.trayUpdateAllProviders,
+          body: appLocalizations.trayNoProviders,
+        );
       }
       return;
     }
 
     final messages = <String>[];
+    final failed = <String>[];
     final expanded = [
       for (final provider in providers)
         if (provider.expanded && provider.vehicleType == 'HTTP') provider.name,
@@ -1108,9 +1116,11 @@ class AppController {
             );
             if (message.isNotEmpty) {
               messages.add('${provider.name}: $message \n');
+              failed.add(provider.name);
             }
           } catch (e) {
             messages.add('${provider.name}: $e \n');
+            failed.add(provider.name);
           }
           try {
             setProvider(await clashCore.getExternalProvider(provider.name));
@@ -1121,7 +1131,7 @@ class AppController {
     await Future.wait([
       ...updateProviderTasks,
       if (expanded.isNotEmpty)
-        updateExpandedProviders(expanded).then((message) {
+        updateExpandedProviders(expanded, failedNames: failed).then((message) {
           if (message.isNotEmpty) messages.add('$message \n');
         }),
     ]);
@@ -1129,7 +1139,19 @@ class AppController {
     if (providers.any((p) => p.type == 'Rule')) {
       applyProfileDebounce(silence: true);
     }
-    if (messages.isNotEmpty) {
+    final total = providers.where((p) => !p.expanded).length + expanded.length;
+    final notification = providersUpdateNotification(
+      total: total,
+      failed: failed,
+    );
+    unawaited(
+      showSystemNotification(
+        title: notification.title,
+        body: notification.body,
+        isError: notification.isError,
+      ),
+    );
+    if (messages.isNotEmpty && !fromTray) {
       unawaited(
         globalState.showMessage(
           title: appLocalizations.tip,

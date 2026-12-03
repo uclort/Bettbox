@@ -1488,5 +1488,11 @@
   "overlayCommentEasytierPeers": "همتای ورودی؛ قابل جایگزینی با سرور شخصی",
   "trayUpdateAllProviders": "به‌روزرسانی همه ارائه‌دهندگان",
   "trayUpdatingAllProviders": "در حال به‌روزرسانی ارائه‌دهندگان…",
-  "trayNoProviders": "پروفایل فعلی هیچ ارائه‌دهنده‌ای ندارد"
+  "trayNoProviders": "پروفایل فعلی هیچ ارائه‌دهنده‌ای ندارد",
+  "providersUpdatedTitle": "ارائه‌دهندگان به‌روزرسانی شدند",
+  "providersUpdatedBody": "{count} ارائه‌دهنده به‌روزرسانی شد",
+  "providersUpdateFailedTitle": "به‌روزرسانی ارائه‌دهندگان ناموفق بود",
+  "providersUpdatePartialTitle": "به‌روزرسانی برخی ارائه‌دهندگان ناموفق بود",
+  "providersUpdateFailedBody": "{count} ناموفق: {names}",
+  "providersUpdatePartialBody": "{succeeded} موفق، {failed} ناموفق: {names}"
 }

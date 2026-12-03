@@ -13739,6 +13739,70 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Providers updated`
+  String get providersUpdatedTitle {
+    return Intl.message(
+      'Providers updated',
+      name: 'providersUpdatedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} providers updated`
+  String providersUpdatedBody(Object count) {
+    return Intl.message(
+      '$count providers updated',
+      name: 'providersUpdatedBody',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Provider update failed`
+  String get providersUpdateFailedTitle {
+    return Intl.message(
+      'Provider update failed',
+      name: 'providersUpdateFailedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Some providers failed to update`
+  String get providersUpdatePartialTitle {
+    return Intl.message(
+      'Some providers failed to update',
+      name: 'providersUpdatePartialTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} failed: {names}`
+  String providersUpdateFailedBody(Object count, Object names) {
+    return Intl.message(
+      '$count failed: $names',
+      name: 'providersUpdateFailedBody',
+      desc: '',
+      args: [count, names],
+    );
+  }
+
+  /// `{succeeded} updated, {failed} failed: {names}`
+  String providersUpdatePartialBody(
+    Object succeeded,
+    Object failed,
+    Object names,
+  ) {
+    return Intl.message(
+      '$succeeded updated, $failed failed: $names',
+      name: 'providersUpdatePartialBody',
+      desc: '',
+      args: [succeeded, failed, names],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

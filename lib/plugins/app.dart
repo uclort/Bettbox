@@ -154,6 +154,18 @@ class App {
     return await methodChannel.invokeMethod<bool>('tip', {'message': message});
   }
 
+  // BETTBOX-CUSTOM: 发一条系统通知，未授予通知权限时返回 false。
+  Future<bool> showSystemNotification({
+    required String title,
+    required String body,
+  }) async {
+    final shown = await methodChannel.invokeMethod<bool>(
+      'showSystemNotification',
+      {'title': title, 'body': body},
+    );
+    return shown ?? false;
+  }
+
   Future<bool?> initShortcuts() async {
     return await methodChannel.invokeMethod<bool>('initShortcuts', {
       'toggle': appLocalizations.toggle,

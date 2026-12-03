@@ -65,8 +65,8 @@ bool reuseOpenMenuItemIds(Menu current, Menu next) {
     final currentItem = key != null && key.isNotEmpty
         ? keyedCurrentItems[key]
         : currentItems[index].key == null || currentItems[index].key!.isEmpty
-            ? currentItems[index]
-            : null;
+        ? currentItems[index]
+        : null;
     if (currentItem == null || currentItem.type != nextItem.type) {
       return false;
     }
@@ -118,9 +118,8 @@ class TrayManager {
   bool get isOptionPressed => _isOptionKeyPressed;
 
   Map<String, dynamic> _menuToJson(Menu menu) {
-    return {
-      'items': menu.items?.map(_menuItemToJson).toList(),
-    }..removeWhere((key, value) => value == null);
+    return {'items': menu.items?.map(_menuItemToJson).toList()}
+      ..removeWhere((key, value) => value == null);
   }
 
   Map<String, dynamic> _menuItemToJson(MenuItem item) {
@@ -275,9 +274,7 @@ class TrayManager {
   ///
   /// @platforms macos
   Future<void> setIconPosition(TrayIconPosition trayIconPosition) async {
-    final arguments = <String, dynamic>{
-      'iconPosition': trayIconPosition.name,
-    };
+    final arguments = <String, dynamic>{'iconPosition': trayIconPosition.name};
     await _channel.invokeMethod('setIconPosition', arguments);
   }
 
@@ -289,17 +286,29 @@ class TrayManager {
   /// await trayManager.setToolTip(...);
   /// ```
   Future<void> setToolTip(String toolTip) async {
-    final Map<String, dynamic> arguments = {
-      'toolTip': toolTip,
-    };
+    final Map<String, dynamic> arguments = {'toolTip': toolTip};
     await _channel.invokeMethod('setToolTip', arguments);
+  }
+
+  /// BETTBOX-CUSTOM: 发一条系统通知（macOS 通知中心 / Windows 托盘通知）。
+  /// 返回是否已交给系统显示；未授权、托盘图标不存在或平台不支持时为 false。
+  Future<bool> showNotification({
+    required String title,
+    required String body,
+    bool isError = false,
+  }) async {
+    if (!Platform.isMacOS && !Platform.isWindows) return false;
+    final shown = await _channel.invokeMethod<bool>('showNotification', {
+      'title': title,
+      'body': body,
+      'isError': isError,
+    });
+    return shown ?? false;
   }
 
   /// Sets the title for this tray icon.
   Future<void> setTitle(String title) async {
-    final Map<String, dynamic> arguments = {
-      'title': title,
-    };
+    final Map<String, dynamic> arguments = {'title': title};
     await _channel.invokeMethod('setTitle', arguments);
   }
 
@@ -339,10 +348,7 @@ class TrayManager {
   }
 
   /// 设置托盘图标是否处于正在接管系统流量的状态。
-  Future<void> setActive(
-    bool active, {
-    Brightness? brightness,
-  }) async {
+  Future<void> setActive(bool active, {Brightness? brightness}) async {
     await _channel.invokeMethod('setActive', {
       'active': active,
       'brightness': brightness?.name,
@@ -415,9 +421,7 @@ class TrayManager {
     )
     bool bringAppToFront = false,
   }) async {
-    final Map<String, dynamic> arguments = {
-      'bringAppToFront': bringAppToFront,
-    };
+    final Map<String, dynamic> arguments = {'bringAppToFront': bringAppToFront};
     await _channel.invokeMethod('popUpContextMenu', arguments);
   }
 

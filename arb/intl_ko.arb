@@ -1488,5 +1488,11 @@
   "overlayCommentEasytierPeers": "진입 피어, 직접 구축한 서버 주소로 변경 가능",
   "trayUpdateAllProviders": "모든 프로바이더 업데이트",
   "trayUpdatingAllProviders": "프로바이더 업데이트 중…",
-  "trayNoProviders": "현재 프로필에 프로바이더가 없습니다"
+  "trayNoProviders": "현재 프로필에 프로바이더가 없습니다",
+  "providersUpdatedTitle": "프로바이더 업데이트 완료",
+  "providersUpdatedBody": "프로바이더 {count}개를 업데이트했습니다",
+  "providersUpdateFailedTitle": "프로바이더 업데이트 실패",
+  "providersUpdatePartialTitle": "일부 프로바이더 업데이트 실패",
+  "providersUpdateFailedBody": "{count}개 실패: {names}",
+  "providersUpdatePartialBody": "성공 {succeeded}개, 실패 {failed}개: {names}"
 }

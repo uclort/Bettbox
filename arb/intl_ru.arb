@@ -1492,5 +1492,11 @@
   "overlayCommentEasytierPeers": "Входной узел, можно заменить на собственный сервер",
   "trayUpdateAllProviders": "Обновить всех провайдеров",
   "trayUpdatingAllProviders": "Обновление провайдеров…",
-  "trayNoProviders": "В текущем профиле нет провайдеров"
+  "trayNoProviders": "В текущем профиле нет провайдеров",
+  "providersUpdatedTitle": "Провайдеры обновлены",
+  "providersUpdatedBody": "Обновлено провайдеров: {count}",
+  "providersUpdateFailedTitle": "Не удалось обновить провайдеры",
+  "providersUpdatePartialTitle": "Часть провайдеров не обновилась",
+  "providersUpdateFailedBody": "Ошибок: {count} — {names}",
+  "providersUpdatePartialBody": "Обновлено: {succeeded}, ошибок: {failed} — {names}"
 }

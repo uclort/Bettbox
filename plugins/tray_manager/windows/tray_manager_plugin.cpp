@@ -224,6 +224,9 @@ class TrayManagerPlugin : public flutter::Plugin {
   void TrayManagerPlugin::GetBounds(
       const flutter::MethodCall<flutter::EncodableValue>& method_call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void TrayManagerPlugin::ShowNotification(
+      const flutter::MethodCall<flutter::EncodableValue>& method_call,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
   // Called when a method is called on this plugin's channel from Dart.
   void HandleMethodCall(
       const flutter::MethodCall<flutter::EncodableValue>& method_call,
@@ -950,6 +953,33 @@ void TrayManagerPlugin::GetBounds(
   result->Success(flutter::EncodableValue(resultMap));
 }
 
+// BETTBOX-CUSTOM: 通过托盘图标发系统通知（Windows 10/11 显示为通知横幅并进入通知中心）。
+// 用 nid 的副本只带 NIF_INFO，避免后续 NIM_MODIFY（换图标、改提示）重复弹出同一条通知。
+void TrayManagerPlugin::ShowNotification(
+    const flutter::MethodCall<flutter::EncodableValue>& method_call,
+    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+  const flutter::EncodableMap& args =
+      std::get<flutter::EncodableMap>(*method_call.arguments());
+  auto* title = std::get_if<std::string>(ValueOrNull(args, "title"));
+  auto* body = std::get_if<std::string>(ValueOrNull(args, "body"));
+  auto* is_error = std::get_if<bool>(ValueOrNull(args, "isError"));
+  if (!tray_icon_setted || nid.hWnd == nullptr || !IsWindow(nid.hWnd)) {
+    result->Success(flutter::EncodableValue(false));
+    return;
+  }
+
+  std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
+  NOTIFYICONDATA info = nid;
+  info.uFlags = NIF_INFO;
+  info.dwInfoFlags = (is_error != nullptr && *is_error) ? NIIF_ERROR : NIIF_INFO;
+  StringCchCopyW(info.szInfoTitle, _countof(info.szInfoTitle),
+                 title == nullptr ? L"" : converter.from_bytes(*title).c_str());
+  StringCchCopyW(info.szInfo, _countof(info.szInfo),
+                 body == nullptr ? L"" : converter.from_bytes(*body).c_str());
+  bool shown = Shell_NotifyIcon(NIM_MODIFY, &info) == TRUE;
+  result->Success(flutter::EncodableValue(shown));
+}
+
 void TrayManagerPlugin::HandleMethodCall(
     const flutter::MethodCall<flutter::EncodableValue>& method_call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
@@ -976,6 +1006,8 @@ void TrayManagerPlugin::HandleMethodCall(
     PopUpContextMenu(method_call, std::move(result));
   } else if (method_call.method_name().compare("getBounds") == 0) {
     GetBounds(method_call, std::move(result));
+  } else if (method_call.method_name().compare("showNotification") == 0) {
+    ShowNotification(method_call, std::move(result));
   } else {
     result->NotImplemented();
   }

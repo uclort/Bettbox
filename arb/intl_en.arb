@@ -1578,5 +1578,11 @@
   "overlayCommentEasytierPeers": "Entry peer; can be replaced with your own server",
   "trayUpdateAllProviders": "Update All Providers",
   "trayUpdatingAllProviders": "Updating Providers…",
-  "trayNoProviders": "The current profile has no providers"
+  "trayNoProviders": "The current profile has no providers",
+  "providersUpdatedTitle": "Providers updated",
+  "providersUpdatedBody": "{count} providers updated",
+  "providersUpdateFailedTitle": "Provider update failed",
+  "providersUpdatePartialTitle": "Some providers failed to update",
+  "providersUpdateFailedBody": "{count} failed: {names}",
+  "providersUpdatePartialBody": "{succeeded} updated, {failed} failed: {names}"
 }

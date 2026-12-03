@@ -3,6 +3,8 @@ package com.appshub.bettbox.plugins
 import android.Manifest
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
@@ -17,6 +19,8 @@ import android.provider.Settings
 import android.util.Base64
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.getSystemService
@@ -26,6 +30,7 @@ import androidx.core.graphics.drawable.IconCompat
 import com.appshub.bettbox.receivers.InstallResultReceiver
 import com.appshub.bettbox.BettboxApplication
 import com.appshub.bettbox.GlobalState
+import com.appshub.bettbox.MainActivity
 import com.appshub.bettbox.R
 import com.appshub.bettbox.extensions.awaitResult
 import com.appshub.bettbox.extensions.getActionIntent
@@ -86,6 +91,9 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1002
         // BETTBOX-CUSTOM: 权限页主动申请运行时权限，结果回传 Dart。
         private const val RUNTIME_PERMISSION_REQUEST_CODE = 1003
+        // BETTBOX-CUSTOM: 一次性结果通知（「更新全部提供者」等）。
+        private const val GENERAL_NOTIFICATION_CHANNEL_ID = "bettbox_general"
+        private const val GENERAL_NOTIFICATION_ID = 0x4254
         // Android 17（API 37）新增本地网络权限，compileSdk 36 尚无常量，使用字面值。
         private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
         private const val LOCAL_NETWORK_MIN_SDK = 37
@@ -224,6 +232,46 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         scope.cancel()
     }
 
+    // BETTBOX-CUSTOM: 一次性结果通知（如「更新全部提供者」），单独的「提醒」渠道，点击回到应用。
+    private fun showSystemNotification(title: String, body: String): Boolean {
+        val context = BettboxApplication.getAppContext()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.getSystemService<NotificationManager>()?.createNotificationChannel(
+                NotificationChannel(
+                    GENERAL_NOTIFICATION_CHANNEL_ID,
+                    "提醒",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply { description = "提供者更新结果等提醒" }
+            )
+        }
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            GENERAL_NOTIFICATION_ID,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, GENERAL_NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_light)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(GENERAL_NOTIFICATION_ID, notification)
+        }.isSuccess
+    }
+
     private fun tip(message: String?) {
         if (GlobalState.flutterEngine == null) {
             Toast.makeText(BettboxApplication.getAppContext(), message, Toast.LENGTH_LONG).show()
@@ -310,6 +358,14 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             "tip" -> {
                 tip(call.argument<String>("message"))
                 result.success(true)
+            }
+            "showSystemNotification" -> {
+                result.success(
+                    showSystemNotification(
+                        call.argument<String>("title").orEmpty(),
+                        call.argument<String>("body").orEmpty(),
+                    )
+                )
             }
             "getSelfLastUpdateTime" -> {
                 result.success(getSelfLastUpdateTime())

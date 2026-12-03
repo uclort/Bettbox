@@ -412,9 +412,13 @@ class Tray {
             final appController = globalState.appController;
             if (appController.isUpdatingAllProviders) return;
             try {
-              await appController.updateExternalProviders(loadIfEmpty: true);
+              await appController.updateExternalProviders(fromTray: true);
             } catch (error) {
-              globalState.showNotifier('$error');
+              await showSystemNotification(
+                title: appLocalizations.providersUpdateFailedTitle,
+                body: '$error',
+                isError: true,
+              );
             }
           },
         ),

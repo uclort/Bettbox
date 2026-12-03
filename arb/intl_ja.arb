@@ -1488,5 +1488,11 @@
   "overlayCommentEasytierPeers": "エントリーピア。自前サーバーのアドレスに変更可能",
   "trayUpdateAllProviders": "すべてのプロバイダーを更新",
   "trayUpdatingAllProviders": "プロバイダーを更新中…",
-  "trayNoProviders": "現在のプロファイルにプロバイダーはありません"
+  "trayNoProviders": "現在のプロファイルにプロバイダーはありません",
+  "providersUpdatedTitle": "プロバイダーを更新しました",
+  "providersUpdatedBody": "{count} 件のプロバイダーを更新しました",
+  "providersUpdateFailedTitle": "プロバイダーの更新に失敗しました",
+  "providersUpdatePartialTitle": "一部のプロバイダーの更新に失敗しました",
+  "providersUpdateFailedBody": "{count} 件失敗：{names}",
+  "providersUpdatePartialBody": "成功 {succeeded} 件、失敗 {failed} 件：{names}"
 }

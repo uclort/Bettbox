@@ -47,6 +47,7 @@ export 'route_icon.dart';
 export 'scroll.dart';
 export 'string.dart';
 export 'system.dart';
+export 'system_notification.dart';
 export 'telegram_cidrs.dart';
 export 'updater.dart';
 export 'text.dart';
