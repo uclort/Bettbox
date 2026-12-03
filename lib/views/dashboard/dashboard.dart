@@ -135,7 +135,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
   List<Widget> _buildActions(
     bool showStartSwitch,
-    ThemeMode themeMode,
+    bool isDark,
     bool watermark,
   ) {
     return [
@@ -196,32 +196,20 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 onPressed: _handleUpdateIsEdit,
               ),
               PopupMenuItemData(
-                icon: switch (themeMode) {
-                  ThemeMode.system => Icons.auto_mode,
-                  ThemeMode.light => Icons.light_mode,
-                  ThemeMode.dark => Icons.dark_mode,
-                },
-                label: switch (themeMode) {
-                  ThemeMode.system => appLocalizations.auto,
-                  ThemeMode.light => appLocalizations.light,
-                  ThemeMode.dark => appLocalizations.dark,
-                },
+                icon: isDark ? Icons.dark_mode : Icons.light_mode,
+                label: isDark ? appLocalizations.dark : appLocalizations.light,
                 onPressed: () {
-                  final nextThemeMode = switch (themeMode) {
-                    ThemeMode.system => ThemeMode.light,
-                    ThemeMode.light => ThemeMode.dark,
-                    ThemeMode.dark => ThemeMode.system,
-                  };
+                  final nextThemeMode = isDark
+                      ? ThemeMode.light
+                      : ThemeMode.dark;
                   ref
                       .read(themeSettingProvider.notifier)
                       .updateState(
                         (state) => state.copyWith(themeMode: nextThemeMode),
                       );
-                  final label = switch (nextThemeMode) {
-                    ThemeMode.system => appLocalizations.auto,
-                    ThemeMode.light => appLocalizations.light,
-                    ThemeMode.dark => appLocalizations.dark,
-                  };
+                  final label = isDark
+                      ? appLocalizations.light
+                      : appLocalizations.dark;
                   globalState.showNotifier(
                     '${appLocalizations.themeMode}: $label',
                   );
@@ -336,8 +324,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         (state) => (state.dashboardTitle, state.showStartSwitch),
       ),
     );
-    final themeMode = ref.watch(
-      themeSettingProvider.select((state) => state.themeMode),
+    final isDark = ref.watch(
+      currentBrightnessProvider.select((state) => state == Brightness.dark),
     );
     final watermark = ref.watch(
       appSettingProvider.select((state) => state.dashboardWatermark),
@@ -365,7 +353,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         inset: math.max(0, (page.maxWidth - dashboardMaxGridWidth) / 2),
         isMobileView: isMobileView,
         showStartSwitch: showStartSwitch,
-        themeMode: themeMode,
+        isDark: isDark,
         watermark: watermark,
         spacing: spacing,
         children: children,
@@ -378,7 +366,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     required double inset,
     required bool isMobileView,
     required bool showStartSwitch,
-    required ThemeMode themeMode,
+    required bool isDark,
     required bool watermark,
     required double spacing,
     required List<DashboardTile> children,
@@ -404,7 +392,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         ),
       ),
       actions: [
-        ..._buildActions(showStartSwitch, themeMode, watermark),
+        ..._buildActions(showStartSwitch, isDark, watermark),
         if (inset > 4) SizedBox(width: inset - 4),
       ],
       // BETTBOX-CUSTOM: Android 首页保留悬浮总开关。

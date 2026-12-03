@@ -201,11 +201,8 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
       titleWidget: hasProviders ? _buildTitle() : null,
       actions: showProviders
           ? [
-              IconButton(
-                onPressed: () => updateExternalProviders(ref, context),
-                tooltip: appLocalizations.update,
-                icon: const AppIcon(Icons.sync),
-              ),
+              // BETTBOX-CUSTOM: 与托盘「更新全部提供者」联动显示更新状态。
+              const UpdateAllProvidersButton(),
             ]
           : hasProviders
           ? [

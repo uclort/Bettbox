@@ -277,6 +277,10 @@ class App {
         ) ??
         false;
   }
+
+  Future<String?> getAndroidId() async {
+    return await methodChannel.invokeMethod<String>('getAndroidId');
+  }
 }
 
 final app = App();

@@ -17,62 +17,44 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 typedef UpdatingMap = Map<String, bool>;
 
+// BETTBOX-CUSTOM: 实际更新逻辑在 AppController，托盘「更新全部提供者」共用同一个任务。
 Future<void> updateExternalProviders(
   WidgetRef ref,
   BuildContext context, {
   String? type,
-}) async {
-  final allProviders = ref.read(providersProvider);
-  final providers = type == null
-      ? allProviders
-      : allProviders.where((p) => p.type == type).toList();
+}) {
+  return globalState.appController.updateExternalProviders(
+    type: type,
+    messageStyle: context.textTheme.titleMedium,
+  );
+}
 
-  if (providers.isEmpty) return;
+// BETTBOX-CUSTOM: 「全部更新」按钮。任一提供者正在更新（含托盘触发）时转圈并禁用。
+class UpdateAllProvidersButton extends ConsumerWidget {
+  const UpdateAllProvidersButton({super.key});
 
-  final appController = globalState.appController;
-  final messages = <String>[];
-  final expanded = [
-    for (final provider in providers)
-      if (provider.expanded && provider.vehicleType == 'HTTP') provider.name,
-  ];
-  final updateProviders = providers
-      .where((provider) => !provider.expanded)
-      .map<Future<void>>((provider) async {
-        appController.setProvider(provider.copyWith(isUpdating: true));
-        final message = await clashCore.updateExternalProvider(
-          providerName: provider.name,
-        );
-        if (message.isNotEmpty) {
-          messages.add('${provider.name}: $message \n');
-        }
-        final updated = await clashCore.getExternalProvider(provider.name);
-        appController.setProvider(updated);
-      });
-  final titleMedium = context.textTheme.titleMedium;
-  await Future.wait([
-    ...updateProviders,
-    if (expanded.isNotEmpty)
-      appController.updateExpandedProviders(expanded).then((message) {
-        if (message.isNotEmpty) messages.add('$message \n');
-      }),
-  ]);
-  globalState.appController.updateGroupsDebounce();
-  final hasRuleProvider = providers.any((p) => p.type == 'Rule');
-  if (hasRuleProvider) {
-    globalState.appController.applyProfileDebounce(silence: true);
-  }
-  if (messages.isNotEmpty) {
-    unawaited(
-      globalState.showMessage(
-        title: appLocalizations.tip,
-        message: TextSpan(
-          children: [
-            for (final message in messages)
-              TextSpan(text: message, style: titleMedium),
-          ],
-        ),
-        cancelable: false,
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isUpdating = ref.watch(
+      providersProvider.select(
+        (providers) => providers.any((provider) => provider.isUpdating),
       ),
+    );
+    return IconButton(
+      onPressed: isUpdating
+          ? null
+          : () => updateExternalProviders(ref, context),
+      tooltip: appLocalizations.update,
+      icon: isUpdating
+          ? const SizedBox(
+              width: 24,
+              height: 24,
+              child: SyncedLoading(
+                size: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          : const AppIcon(Icons.sync),
     );
   }
 }
@@ -86,13 +68,7 @@ class ProvidersView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return RepaintBoundary(
       child: AdaptiveSheetScaffold(
-        actions: [
-          IconButton(
-            onPressed: () => updateExternalProviders(ref, context),
-            tooltip: appLocalizations.update,
-            icon: const AppIcon(Icons.sync),
-          ),
-        ],
+        actions: [const UpdateAllProvidersButton()],
         type: type,
         body: const ProvidersBody(),
         title: appLocalizations.providers,

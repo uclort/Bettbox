@@ -191,6 +191,14 @@ class AboutView extends StatelessWidget {
         avatar: 'assets/images/avatars/suplzzz.jpg',
         name: 'suplzzz',
       ),
+      const Contributor(
+        avatar: 'assets/images/avatars/LancelotRar.jpg',
+        name: 'LancelotRar',
+      ),
+      const Contributor(
+        avatar: 'assets/images/avatars/iuuuuuuuu.jpg',
+        name: 'iuuuuuuuu',
+      ),
     ]..shuffle();
     return generateSection(
       separated: false,
@@ -409,20 +417,13 @@ class _ContributorsWallState extends State<_ContributorsWall> {
   static const _spacing = 54.0;
   static const _base = 56.0;
 
-  final _controller = ScrollController();
+  ScrollController? _controller;
   Contributor? _selected;
-  bool _centered = false;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
-  }
-
-  void _center() {
-    if (_centered || !_controller.hasClients) return;
-    _centered = true;
-    _controller.jumpTo(_controller.position.maxScrollExtent / 2);
   }
 
   Widget _buildBubble(Contributor contributor, double opacity) {
@@ -476,7 +477,9 @@ class _ContributorsWallState extends State<_ContributorsWall> {
         final width = (columns - 0.5) * _spacing + padding * 2;
         final reachX = viewport / 2;
         final reachY = height / 2;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _center());
+        final controller = _controller ??= ScrollController(
+          initialScrollOffset: max(0, (width - viewport) / 2),
+        );
         return Column(
           children: [
             ScrollConfiguration(
@@ -485,17 +488,17 @@ class _ContributorsWallState extends State<_ContributorsWall> {
                 dragDevices: PointerDeviceKind.values.toSet(),
               ),
               child: SingleChildScrollView(
-                controller: _controller,
+                controller: controller,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
                   width: width,
                   height: height,
                   child: ListenableBuilder(
-                    listenable: _controller,
+                    listenable: controller,
                     builder: (context, _) {
-                      final scroll = _controller.hasClients
-                          ? _controller.offset
-                          : (width - viewport) / 2;
+                      final scroll = controller.hasClients
+                          ? controller.offset
+                          : controller.initialScrollOffset;
                       final focus = scroll + viewport / 2;
                       final bubbles = <(double, Widget)>[];
                       for (var i = 0; i < contributors.length; i++) {

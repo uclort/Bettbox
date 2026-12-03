@@ -388,6 +388,10 @@ class Tray {
         ),
       );
 
+      // BETTBOX-CUSTOM: 控制器尚未创建（启动早期、测试）时视为未在更新。
+      final isUpdatingProviders =
+          globalState.isInit &&
+          globalState.appController.isUpdatingAllProviders;
       final List<MenuItem> moreMenuItems = [
         MenuItem.checkbox(
           label: appLocalizations.autoLaunch,
@@ -397,6 +401,23 @@ class Tray {
           checked: trayState.autoLaunch,
         ),
         _buildCopyEnvSubmenu(trayState.port),
+        // BETTBOX-CUSTOM: 与「外部资源 → 提供者」右上角全部更新共用同一任务，进行中置灰。
+        MenuItem(
+          key: 'update-all-providers',
+          label: isUpdatingProviders
+              ? appLocalizations.trayUpdatingAllProviders
+              : appLocalizations.trayUpdateAllProviders,
+          disabled: isUpdatingProviders,
+          onClick: (_) async {
+            final appController = globalState.appController;
+            if (appController.isUpdatingAllProviders) return;
+            try {
+              await appController.updateExternalProviders(loadIfEmpty: true);
+            } catch (error) {
+              globalState.showNotifier('$error');
+            }
+          },
+        ),
         MenuItem(
           label: appLocalizations.restartApp,
           onClick: (_) async {
@@ -485,8 +506,7 @@ class Tray {
   String _resolveStatusLabel(TrayState trayState) {
     if (!_supportsTrayTemplate) return '';
     final setting = globalState.config.appSetting;
-    if (!setting.trayStatusGroupEnable ||
-        setting.trayStatusGroupName.isEmpty) {
+    if (!setting.trayStatusGroupEnable || setting.trayStatusGroupName.isEmpty) {
       return '';
     }
     final allGroups = globalState.appController.getAllGroups();

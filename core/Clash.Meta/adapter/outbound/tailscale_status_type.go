@@ -47,9 +47,24 @@ type TailscaleNode interface {
 }
 
 // AsTailscaleNode 解开 parser 外层的 autoCloseProxyAdapter，取出内置 Tailscale 节点。
+// BETTBOX-CUSTOM: 上游 v1.20.3 起 ParseProxy 给 overlay 类型（tailscale 等）再套一层
+// overlayAdapter（中间可能还有 SingMux），这里一并解开。overlay 重建（停止监听、休眠时 reset）期间
+// 等新实例就绪；不能退回已关闭的原始实例，否则 Warmup / Status 会把它重新启动并抢占 state-dir。
 func AsTailscaleNode(adapter C.ProxyAdapter) (TailscaleNode, bool) {
 	if wrapped, ok := adapter.(*autoCloseProxyAdapter); ok {
 		adapter = wrapped.ProxyAdapter
+	}
+	if wrapped, ok := adapter.(*SingMux); ok {
+		adapter = wrapped.ProxyAdapter
+	}
+	if overlay, ok := adapter.(*overlayAdapter); ok {
+		ctx, cancel := context.WithTimeout(context.Background(), overlayStatusTimeout)
+		inner, err := overlay.acquire(ctx)
+		cancel()
+		if err != nil {
+			return nil, false
+		}
+		adapter = inner
 	}
 	node, ok := adapter.(TailscaleNode)
 	return node, ok

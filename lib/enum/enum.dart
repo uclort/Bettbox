@@ -142,6 +142,7 @@ enum AppMessageType {
   stunTest,
   iperf,
   localPing,
+  traceroute,
 }
 
 enum InvokeMessageType { protect, process }
@@ -293,6 +294,7 @@ enum ActionMethod {
   cancelStunTest,
   routeTrace,
   dnsQuery,
+  dnsTrace,
   mrsPrepare,
   mrsLookup,
   mrsDump,
@@ -314,9 +316,13 @@ enum ActionMethod {
   cancelIperfClient,
   startLocalPing,
   cancelLocalPing,
+  startTraceroute,
+  cancelTraceroute,
   parseNodes,
   registerWarp,
   testNode,
+  getOverlayStatus,
+  pruneOverlay,
 
   ///Android,
   setState,
@@ -760,6 +766,18 @@ enum Language { yaml, javaScript }
 
 enum NodeRole { landing, regular }
 
+enum OverlayPhase {
+  unloaded,
+  idle,
+  starting,
+  connected,
+  @JsonValue('needs-login')
+  needsLogin,
+  @JsonValue('needs-approval')
+  needsApproval,
+  error,
+}
+
 enum ImportOption { code, url, file }
 
 enum ScrollPositionCacheKeys { tools, profiles, proxiesList, proxiesTabList }
@@ -805,6 +823,8 @@ enum StoreSpace { ip, speedTest, toolbox }
 enum IpRiskLevel { low, medium, high, veryHigh }
 
 enum IpRiskGroup { datacenter, blacklist, proxy }
+
+enum ToolHistoryKey { route, dns, traceroute, iperf, mrs, localPing, ip }
 
 enum IpRiskAmount { low, medium, high }
 

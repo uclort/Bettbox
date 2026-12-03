@@ -39,6 +39,42 @@ abstract class ProxyNode with _$ProxyNode {
       _$ProxyNodeFromJson(json);
 }
 
+const overlayNodeTypes = {'tailscale', 'zerotier', 'easytier'};
+
+@freezed
+abstract class OverlayPeer with _$OverlayPeer {
+  const factory OverlayPeer({
+    @Default('') String name,
+    @Default('') String ip,
+    @Default(false) bool online,
+    @Default(false) bool direct,
+    @Default(false) bool relay,
+    @Default(0) int latency,
+  }) = _OverlayPeer;
+
+  factory OverlayPeer.fromJson(Map<String, Object?> json) =>
+      _$OverlayPeerFromJson(json);
+}
+
+@freezed
+abstract class OverlayStatus with _$OverlayStatus {
+  const factory OverlayStatus({
+    @JsonKey(unknownEnumValue: OverlayPhase.error)
+    @Default(OverlayPhase.unloaded)
+    OverlayPhase state,
+    @JsonKey(name: 'auth-url') @Default('') String authUrl,
+    @Default('') String network,
+    @Default('') String node,
+    @Default([]) List<String> ips,
+    @Default([]) List<String> routes,
+    @Default('') String error,
+    @Default([]) List<OverlayPeer> peers,
+  }) = _OverlayStatus;
+
+  factory OverlayStatus.fromJson(Map<String, Object?> json) =>
+      _$OverlayStatusFromJson(json);
+}
+
 extension ProxyNodeExt on ProxyNode {
   String get name => this.proxy['name']?.toString() ?? id;
 
@@ -48,19 +84,24 @@ extension ProxyNodeExt on ProxyNode {
 
   bool get isLanding => role == NodeRole.landing;
 
+  bool get isOverlay => overlayNodeTypes.contains(type.toLowerCase());
+
+  bool get isSupported => AppIdentity.isStandard || !isOverlay;
+
   NodeBinding? bindingOf(String profileId, {required bool managed}) {
     if (!managed) return bindings[profileId];
     return managedEnable ? this.managed : null;
   }
 
   bool activeOf(String profileId, {required bool managed}) =>
-      enable && bindingOf(profileId, managed: managed) != null;
+      enable && isSupported && bindingOf(profileId, managed: managed) != null;
 
   Map<String, dynamic>? patchOf(String profileId, {required bool managed}) {
     final binding = bindingOf(profileId, managed: managed);
-    if (!enable || binding == null) return null;
+    if (!enable || !isSupported || binding == null) return null;
     final all = managed && binding.all;
     return {
+      if (isOverlay) 'id': id,
       'proxy': this.proxy,
       'dialer': isLanding ? binding.front ?? '' : '',
       'groups': all
@@ -82,6 +123,7 @@ extension ProxyNodesExt on List<ProxyNode> {
   List<String> get regionNodeNames => [
     for (final node in this)
       if (node.enable &&
+          node.isSupported &&
           node.managedEnable &&
           node.managed.all &&
           !node.isLanding)

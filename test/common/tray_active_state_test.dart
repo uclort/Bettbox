@@ -131,4 +131,44 @@ void main() {
       failedCount + 1,
     );
   });
+
+  // BETTBOX-CUSTOM: 托盘「更多」里的「更新全部提供者」与外部资源页全部更新共用任务。
+  test('托盘更多菜单包含更新全部提供者', () async {
+    globalState.config = Config(themeProps: defaultThemeProps);
+    const channel = MethodChannel('tray_manager');
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return true;
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+    final subject = Tray();
+    addTearDown(subject.dispose);
+    const state = TrayState(
+      mode: Mode.rule,
+      port: 7890,
+      autoLaunch: false,
+      systemProxy: false,
+      tunEnable: false,
+      isStart: false,
+      locale: null,
+      brightness: Brightness.light,
+      groups: [],
+      selectedMap: {},
+    );
+    await subject.showContextMenu(trayState: state, groups: []);
+    final menu = calls.lastWhere((call) => call.method == 'setContextMenu');
+    final items = ((menu.arguments as Map)['menu'] as Map)['items'] as List;
+    final more = items.cast<Map>().firstWhere((item) => item['label'] == '更多');
+    final moreItems = (more['submenu'] as Map)['items'] as List;
+    final update = moreItems.cast<Map>().firstWhere(
+      (item) => item['key'] == 'update-all-providers',
+    );
+    expect(update['label'], '更新全部提供者');
+    expect(update['disabled'], isFalse);
+  });
 }

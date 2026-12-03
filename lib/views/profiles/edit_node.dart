@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'nodes.dart';
+import 'overlay_status.dart';
 import 'scripts.dart';
 
 const _udpTransportTypes = {
@@ -21,6 +22,7 @@ const _udpTransportTypes = {
   'hysteria2',
   'tuic',
   'shadowquic',
+  ...overlayNodeTypes,
 };
 
 const _unpickableGroups = {'自动选择', managedAnchorGroup};
@@ -388,6 +390,10 @@ class EditNodeViewState extends ConsumerState<EditNodeView> {
       _nodes = nodes;
       _tested = false;
       _delay = null;
+      if (nodes.every((node) => node.isOverlay)) {
+        _role = NodeRole.regular;
+        _managed = const NodeBinding(groups: [managedManualGroup]);
+      }
     });
     unawaited(_loadManaged());
     widget.ready.value = true;
@@ -399,6 +405,9 @@ class EditNodeViewState extends ConsumerState<EditNodeView> {
       EditorPage(
         title: current.name,
         content: nodeToYaml(current.proxy),
+        onHelp: current.isOverlay
+            ? () => showOverlayHelp(current.type.toLowerCase())
+            : null,
         onSave: (editorContext, _, content) async {
           final node = await globalState.appController.safeRun(
             () => globalState.appController.updateNodeProxy(current, content),
@@ -573,17 +582,24 @@ class EditNodeViewState extends ConsumerState<EditNodeView> {
         children: [
           ListItem(
             title: EmojiText(node.name),
-            subtitle: Text(node.typeLabel),
+            subtitle: node.isSupported
+                ? Text(node.typeLabel)
+                : Text(
+                    '${node.typeLabel} · ${appLocalizations.overlayUnsupported}',
+                    style: TextStyle(color: context.colorScheme.error),
+                  ),
             trailing: const AppIcon(Icons.edit_outlined),
             onTap: () => _handleEdit(node),
           ),
-          _buildDivider(),
-          ListItem(
-            title: Text(appLocalizations.connectivityTest),
-            subtitle: Text(appLocalizations.connectivityTestDesc),
-            trailing: _buildTestResult(),
-            onTap: () => _handleTest(node),
-          ),
+          if (!node.isOverlay) ...[
+            _buildDivider(),
+            ListItem(
+              title: Text(appLocalizations.connectivityTest),
+              subtitle: Text(appLocalizations.connectivityTestDesc),
+              trailing: _buildTestResult(),
+              onTap: () => _handleTest(node),
+            ),
+          ],
         ],
       ),
     );
@@ -713,6 +729,8 @@ class EditNodeViewState extends ConsumerState<EditNodeView> {
         padding: EdgeInsets.fromLTRB(16, 12 + rise, 16, 24),
         children: [
           _buildNode(),
+          if (_node case final node? when node.isOverlay && node.isSupported)
+            OverlayStatusView(key: ValueKey(node.id), id: node.id),
           ListHeader(
             title: appLocalizations.nodeRole,
             padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),

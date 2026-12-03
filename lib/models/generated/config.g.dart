@@ -115,6 +115,11 @@ _AppSettingProps _$AppSettingPropsFromJson(
       : LocalPingOptions.fromJson(
           json['localPingOptions'] as Map<String, dynamic>,
         ),
+  tracerouteOptions: json['tracerouteOptions'] == null
+      ? const TracerouteOptions()
+      : TracerouteOptions.fromJson(
+          json['tracerouteOptions'] as Map<String, dynamic>,
+        ),
   mobileDashboardSizes:
       (json['mobileDashboardSizes'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(k, e as String),
@@ -197,6 +202,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'ipRiskAlert': instance.ipRiskAlert,
       'iperfOptions': instance.iperfOptions,
       'localPingOptions': instance.localPingOptions,
+      'tracerouteOptions': instance.tracerouteOptions,
       'mobileDashboardSizes': instance.mobileDashboardSizes,
       'desktopDashboardSizes': instance.desktopDashboardSizes,
     };

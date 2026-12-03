@@ -3635,6 +3635,316 @@ class AppLocalizations {
     );
   }
 
+  /// `View current DNS configuration`
+  String get dnsDesc {
+    return Intl.message(
+      'View current DNS configuration',
+      name: 'dnsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS is not enabled in the current profile`
+  String get dnsNotEnabled {
+    return Intl.message(
+      'DNS is not enabled in the current profile',
+      name: 'dnsNotEnabled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View current DNS runtime configuration`
+  String get dnsRuntimeConfig {
+    return Intl.message(
+      'View current DNS runtime configuration',
+      name: 'dnsRuntimeConfig',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Test domain`
+  String get dnsTestDomain {
+    return Intl.message(
+      'Test domain',
+      name: 'dnsTestDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resolution flow`
+  String get dnsResolveFlow {
+    return Intl.message(
+      'Resolution flow',
+      name: 'dnsResolveFlow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Routing`
+  String get dnsRouting {
+    return Intl.message('Routing', name: 'dnsRouting', desc: '', args: []);
+  }
+
+  /// `Fake-IP filter`
+  String get dnsStageFakeIp {
+    return Intl.message(
+      'Fake-IP filter',
+      name: 'dnsStageFakeIp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Per-domain servers`
+  String get dnsStagePolicy {
+    return Intl.message(
+      'Per-domain servers',
+      name: 'dnsStagePolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Default DNS`
+  String get dnsStageMain {
+    return Intl.message(
+      'Default DNS',
+      name: 'dnsStageMain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fallback DNS`
+  String get dnsStageFallback {
+    return Intl.message(
+      'Fallback DNS',
+      name: 'dnsStageFallback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matched rule`
+  String get dnsMatchedRule {
+    return Intl.message(
+      'Matched rule',
+      name: 'dnsMatchedRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Outbound`
+  String get dnsOutbound {
+    return Intl.message('Outbound', name: 'dnsOutbound', desc: '', args: []);
+  }
+
+  /// `Profile hosts and system hosts`
+  String get dnsHostsBoth {
+    return Intl.message(
+      'Profile hosts and system hosts',
+      name: 'dnsHostsBoth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile hosts`
+  String get dnsHostsProfile {
+    return Intl.message(
+      'Profile hosts',
+      name: 'dnsHostsProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Blacklist · {count} entries`
+  String dnsFilterBlack(Object count) {
+    return Intl.message(
+      'Blacklist · $count entries',
+      name: 'dnsFilterBlack',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Whitelist · {count} entries`
+  String dnsFilterWhite(Object count) {
+    return Intl.message(
+      'Whitelist · $count entries',
+      name: 'dnsFilterWhite',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Rules · {count} entries`
+  String dnsFilterRule(Object count) {
+    return Intl.message(
+      'Rules · $count entries',
+      name: 'dnsFilterRule',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Virtual addresses from {range}`
+  String dnsFakeIpPool(Object range) {
+    return Intl.message(
+      'Virtual addresses from $range',
+      name: 'dnsFakeIpPool',
+      desc: '',
+      args: [range],
+    );
+  }
+
+  /// `assigns a virtual address`
+  String get dnsFakeIpAssign {
+    return Intl.message(
+      'assigns a virtual address',
+      name: 'dnsFakeIpAssign',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `returns the real address`
+  String get dnsFakeIpReal {
+    return Intl.message(
+      'returns the real address',
+      name: 'dnsFakeIpReal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `and {count} more`
+  String dnsMoreItems(Object count) {
+    return Intl.message(
+      'and $count more',
+      name: 'dnsMoreItems',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Not configured`
+  String get dnsNotConfigured {
+    return Intl.message(
+      'Not configured',
+      name: 'dnsNotConfigured',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Used when the result is not in {code}`
+  String dnsFallbackGeoip(Object code) {
+    return Intl.message(
+      'Used when the result is not in $code',
+      name: 'dnsFallbackGeoip',
+      desc: '',
+      args: [code],
+    );
+  }
+
+  /// `Used when the result is in {cidr}`
+  String dnsFallbackIpcidr(Object cidr) {
+    return Intl.message(
+      'Used when the result is in $cidr',
+      name: 'dnsFallbackIpcidr',
+      desc: '',
+      args: [cidr],
+    );
+  }
+
+  /// `Always used for {domains}`
+  String dnsFallbackDomain(Object domains) {
+    return Intl.message(
+      'Always used for $domains',
+      name: 'dnsFallbackDomain',
+      desc: '',
+      args: [domains],
+    );
+  }
+
+  /// `No match`
+  String get dnsMiss {
+    return Intl.message('No match', name: 'dnsMiss', desc: '', args: []);
+  }
+
+  /// `Not used`
+  String get dnsUnused {
+    return Intl.message('Not used', name: 'dnsUnused', desc: '', args: []);
+  }
+
+  /// `Resolved remotely by the proxy node`
+  String get dnsRemoteResolve {
+    return Intl.message(
+      'Resolved remotely by the proxy node',
+      name: 'dnsRemoteResolve',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matched {match}`
+  String dnsPolicyHit(Object match) {
+    return Intl.message(
+      'Matched $match',
+      name: 'dnsPolicyHit',
+      desc: '',
+      args: [match],
+    );
+  }
+
+  /// `Rule #{index}`
+  String dnsRuleIndex(Object index) {
+    return Intl.message(
+      'Rule #$index',
+      name: 'dnsRuleIndex',
+      desc: '',
+      args: [index],
+    );
+  }
+
+  /// `Answered by Hosts`
+  String get dnsHostsAnswered {
+    return Intl.message(
+      'Answered by Hosts',
+      name: 'dnsHostsAnswered',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mapped to {domain}`
+  String dnsHostsMapped(Object domain) {
+    return Intl.message(
+      'Mapped to $domain',
+      name: 'dnsHostsMapped',
+      desc: '',
+      args: [domain],
+    );
+  }
+
+  /// `Connection uses the Hosts address {ips}`
+  String dnsHostsDial(Object ips) {
+    return Intl.message(
+      'Connection uses the Hosts address $ips',
+      name: 'dnsHostsDial',
+      desc: '',
+      args: [ips],
+    );
+  }
+
   /// `Override NTP`
   String get overrideNtp {
     return Intl.message(
@@ -7730,9 +8040,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Route Trace`
+  /// `Rule Match`
   String get routeTrace {
-    return Intl.message('Route Trace', name: 'routeTrace', desc: '', args: []);
+    return Intl.message('Rule Match', name: 'routeTrace', desc: '', args: []);
   }
 
   /// `See how the core resolves and matches a domain or IP`
@@ -8390,10 +8700,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Final outbound "{outbound}", the node resolves the domain; Hosts not applied`
+  /// `Final outbound "{outbound}", the node connects to the Hosts address`
   String dnsQueryViaProxyHosts(Object outbound) {
     return Intl.message(
-      'Final outbound "$outbound", the node resolves the domain; Hosts not applied',
+      'Final outbound "$outbound", the node connects to the Hosts address',
       name: 'dnsQueryViaProxyHosts',
       desc: '',
       args: [outbound],
@@ -9382,6 +9692,166 @@ class AppLocalizations {
       name: 'localPingStats',
       desc: '',
       args: [target],
+    );
+  }
+
+  /// `Traceroute`
+  String get traceroute {
+    return Intl.message('Traceroute', name: 'traceroute', desc: '', args: []);
+  }
+
+  /// `Probe the path, latency and loss to a target hop by hop`
+  String get tracerouteDesc {
+    return Intl.message(
+      'Probe the path, latency and loss to a target hop by hop',
+      name: 'tracerouteDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a target to start tracing`
+  String get tracerouteReady {
+    return Intl.message(
+      'Enter a target to start tracing',
+      name: 'tracerouteReady',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start Trace`
+  String get tracerouteStart {
+    return Intl.message(
+      'Start Trace',
+      name: 'tracerouteStart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tracing`
+  String get tracerouteRunning {
+    return Intl.message(
+      'Tracing',
+      name: 'tracerouteRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Trace Complete`
+  String get tracerouteDone {
+    return Intl.message(
+      'Trace Complete',
+      name: 'tracerouteDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Trace Result`
+  String get tracerouteResult {
+    return Intl.message(
+      'Trace Result',
+      name: 'tracerouteResult',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rounds`
+  String get tracerouteRounds {
+    return Intl.message('Rounds', name: 'tracerouteRounds', desc: '', args: []);
+  }
+
+  /// `Quick`
+  String get tracerouteQuick {
+    return Intl.message('Quick', name: 'tracerouteQuick', desc: '', args: []);
+  }
+
+  /// `Standard`
+  String get tracerouteStandard {
+    return Intl.message(
+      'Standard',
+      name: 'tracerouteStandard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continuous`
+  String get tracerouteContinuous {
+    return Intl.message(
+      'Continuous',
+      name: 'tracerouteContinuous',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Round {round} / {count}`
+  String tracerouteRound(Object round, Object count) {
+    return Intl.message(
+      'Round $round / $count',
+      name: 'tracerouteRound',
+      desc: '',
+      args: [round, count],
+    );
+  }
+
+  /// `Hops`
+  String get tracerouteHops {
+    return Intl.message('Hops', name: 'tracerouteHops', desc: '', args: []);
+  }
+
+  /// `Reached in {hops} hops`
+  String tracerouteReached(Object hops) {
+    return Intl.message(
+      'Reached in $hops hops',
+      name: 'tracerouteReached',
+      desc: '',
+      args: [hops],
+    );
+  }
+
+  /// `Target not reached`
+  String get tracerouteNotReached {
+    return Intl.message(
+      'Target not reached',
+      name: 'tracerouteNotReached',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No reply`
+  String get tracerouteNoReply {
+    return Intl.message(
+      'No reply',
+      name: 'tracerouteNoReply',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Private address`
+  String get traceroutePrivate {
+    return Intl.message(
+      'Private address',
+      name: 'traceroutePrivate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Traceroute bypasses the proxy and sends ICMP straight from this device's network interface, showing the real path of the local network. A hop with no reply usually means the router ignores probes, not packet loss`
+  String get tracerouteTip {
+    return Intl.message(
+      'Traceroute bypasses the proxy and sends ICMP straight from this device\'s network interface, showing the real path of the local network. A hop with no reply usually means the router ignores probes, not packet loss',
+      name: 'tracerouteTip',
+      desc: '',
+      args: [],
     );
   }
 
@@ -11439,10 +11909,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Tailnet access: Tailscale App coexistence or built-in node`
+  /// `Join a tailnet, sign in from the status card after saving`
   String get tailscaleDesc {
     return Intl.message(
-      'Tailnet access: Tailscale App coexistence or built-in node',
+      'Join a tailnet, sign in from the status card after saving',
       name: 'tailscaleDesc',
       desc: '',
       args: [],
@@ -12369,20 +12839,15 @@ class AppLocalizations {
     );
   }
 
-  /// `Register Cloudflare WARP`
+  /// `WARP`
   String get registerWarp {
-    return Intl.message(
-      'Register Cloudflare WARP',
-      name: 'registerWarp',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('WARP', name: 'registerWarp', desc: '', args: []);
   }
 
-  /// `Create a WireGuard landing node`
+  /// `Create a Cloudflare WireGuard landing node`
   String get registerWarpDesc {
     return Intl.message(
-      'Create a WireGuard landing node',
+      'Create a Cloudflare WireGuard landing node',
       name: 'registerWarpDesc',
       desc: '',
       args: [],
@@ -12870,6 +13335,406 @@ class AppLocalizations {
     return Intl.message(
       'LAN proxy requires the Local network permission. Allow it for Bettbox in system settings.',
       name: 'localNetworkPermissionTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send HWID`
+  String get sendDeviceHeaders {
+    return Intl.message(
+      'Send HWID',
+      name: 'sendDeviceHeaders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Join a ZeroTier network by its network ID`
+  String get zerotierDesc {
+    return Intl.message(
+      'Join a ZeroTier network by its network ID',
+      name: 'zerotierDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Join an EasyTier network with its name and secret`
+  String get easytierDesc {
+    return Intl.message(
+      'Join an EasyTier network with its name and secret',
+      name: 'easytierDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network status`
+  String get overlayStatus {
+    return Intl.message(
+      'Network status',
+      name: 'overlayStatus',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect`
+  String get overlayConnect {
+    return Intl.message('Connect', name: 'overlayConnect', desc: '', args: []);
+  }
+
+  /// `Sign in`
+  String get overlayLogin {
+    return Intl.message('Sign in', name: 'overlayLogin', desc: '', args: []);
+  }
+
+  /// `This device`
+  String get overlayDevice {
+    return Intl.message(
+      'This device',
+      name: 'overlayDevice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Peers`
+  String get overlayPeers {
+    return Intl.message('Peers', name: 'overlayPeers', desc: '', args: []);
+  }
+
+  /// `Relayed`
+  String get overlayRelay {
+    return Intl.message('Relayed', name: 'overlayRelay', desc: '', args: []);
+  }
+
+  /// `Offline`
+  String get overlayOffline {
+    return Intl.message('Offline', name: 'overlayOffline', desc: '', args: []);
+  }
+
+  /// `Online`
+  String get overlayOnline {
+    return Intl.message('Online', name: 'overlayOnline', desc: '', args: []);
+  }
+
+  /// `Only supported in the Standard build`
+  String get overlayUnsupported {
+    return Intl.message(
+      'Only supported in the Standard build',
+      name: 'overlayUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `To reach devices in this network, add a rule that routes their addresses to this node`
+  String get overlayRoutingTip {
+    return Intl.message(
+      'To reach devices in this network, add a rule that routes their addresses to this node',
+      name: 'overlayRoutingTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not loaded, takes effect once saved and injected`
+  String get overlayUnloaded {
+    return Intl.message(
+      'Not loaded, takes effect once saved and injected',
+      name: 'overlayUnloaded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not started, connects on first use`
+  String get overlayIdle {
+    return Intl.message(
+      'Not started, connects on first use',
+      name: 'overlayIdle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connecting`
+  String get overlayStarting {
+    return Intl.message(
+      'Connecting',
+      name: 'overlayStarting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connected`
+  String get overlayConnected {
+    return Intl.message(
+      'Connected',
+      name: 'overlayConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign-in required`
+  String get overlayNeedsLogin {
+    return Intl.message(
+      'Sign-in required',
+      name: 'overlayNeedsLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting for admin approval`
+  String get overlayNeedsApproval {
+    return Intl.message(
+      'Waiting for admin approval',
+      name: 'overlayNeedsApproval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Error`
+  String get overlayError {
+    return Intl.message('Error', name: 'overlayError', desc: '', args: []);
+  }
+
+  /// `Network routes`
+  String get overlayRoutes {
+    return Intl.message(
+      'Network routes',
+      name: 'overlayRoutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add routing rules`
+  String get overlayAddRoutingRules {
+    return Intl.message(
+      'Add routing rules',
+      name: 'overlayAddRoutingRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Routing rules already exist`
+  String get overlayRulesExist {
+    return Intl.message(
+      'Routing rules already exist',
+      name: 'overlayRulesExist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Guide`
+  String get overlayHelp {
+    return Intl.message('Guide', name: 'overlayHelp', desc: '', args: []);
+  }
+
+  /// `{name} Guide`
+  String overlayHelpTitle(Object name) {
+    return Intl.message(
+      '$name Guide',
+      name: 'overlayHelpTitle',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Save, then tap Connect in Network status (auth-key can be left blank)`
+  String get overlayHelpTailscale1 {
+    return Intl.message(
+      'Save, then tap Connect in Network status (auth-key can be left blank)',
+      name: 'overlayHelpTailscale1',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap Sign in to authorize in your browser; approve the device in the admin console if required`
+  String get overlayHelpTailscale2 {
+    return Intl.message(
+      'Tap Sign in to authorize in your browser; approve the device in the admin console if required',
+      name: 'overlayHelpTailscale2',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Once connected, tap Add routing rules to route Tailnet subnets to this node`
+  String get overlayHelpTailscale3 {
+    return Intl.message(
+      'Once connected, tap Add routing rules to route Tailnet subnets to this node',
+      name: 'overlayHelpTailscale3',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter the 16-character network ID, save, then tap Connect in Network status`
+  String get overlayHelpZerotier1 {
+    return Intl.message(
+      'Enter the 16-character network ID, save, then tap Connect in Network status',
+      name: 'overlayHelpZerotier1',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `For private networks, authorize the shown device ID in the ZeroTier console`
+  String get overlayHelpZerotier2 {
+    return Intl.message(
+      'For private networks, authorize the shown device ID in the ZeroTier console',
+      name: 'overlayHelpZerotier2',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Once approved and connected, tap Add routing rules to route network subnets to this node`
+  String get overlayHelpZerotier3 {
+    return Intl.message(
+      'Once approved and connected, tap Add routing rules to route network subnets to this node',
+      name: 'overlayHelpZerotier3',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fill in matching network-name, network-secret, and peers, save, then tap Connect in Network status`
+  String get overlayHelpEasytier1 {
+    return Intl.message(
+      'Fill in matching network-name, network-secret, and peers, save, then tap Connect in Network status',
+      name: 'overlayHelpEasytier1',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No web login or approval is needed; your IP and peers appear once connected`
+  String get overlayHelpEasytier2 {
+    return Intl.message(
+      'No web login or approval is needed; your IP and peers appear once connected',
+      name: 'overlayHelpEasytier2',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap Add routing rules to route network subnets to this node (IPv4 only)`
+  String get overlayHelpEasytier3 {
+    return Intl.message(
+      'Tap Add routing rules to route network subnets to this node (IPv4 only)',
+      name: 'overlayHelpEasytier3',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device name shown in the network`
+  String get overlayCommentHostname {
+    return Intl.message(
+      'Device name shown in the network',
+      name: 'overlayCommentHostname',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Optional; leave blank to sign in from the status card`
+  String get overlayCommentTailscaleAuthKey {
+    return Intl.message(
+      'Optional; leave blank to sign in from the status card',
+      name: 'overlayCommentTailscaleAuthKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Accept subnet routes advertised by peers`
+  String get overlayCommentTailscaleAcceptRoutes {
+    return Intl.message(
+      'Accept subnet routes advertised by peers',
+      name: 'overlayCommentTailscaleAcceptRoutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Required; copy the 16-character network ID from the ZeroTier console`
+  String get overlayCommentZerotierNetwork {
+    return Intl.message(
+      'Required; copy the 16-character network ID from the ZeroTier console',
+      name: 'overlayCommentZerotierNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Required; network name and secret shared with your peers`
+  String get overlayCommentEasytierNetwork {
+    return Intl.message(
+      'Required; network name and secret shared with your peers',
+      name: 'overlayCommentEasytierNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto-assign IPv4 address, or set ipv4 manually`
+  String get overlayCommentEasytierDhcp {
+    return Intl.message(
+      'Auto-assign IPv4 address, or set ipv4 manually',
+      name: 'overlayCommentEasytierDhcp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Entry peer; can be replaced with your own server`
+  String get overlayCommentEasytierPeers {
+    return Intl.message(
+      'Entry peer; can be replaced with your own server',
+      name: 'overlayCommentEasytierPeers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update All Providers`
+  String get trayUpdateAllProviders {
+    return Intl.message(
+      'Update All Providers',
+      name: 'trayUpdateAllProviders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updating Providers…`
+  String get trayUpdatingAllProviders {
+    return Intl.message(
+      'Updating Providers…',
+      name: 'trayUpdatingAllProviders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The current profile has no providers`
+  String get trayNoProviders {
+    return Intl.message(
+      'The current profile has no providers',
+      name: 'trayNoProviders',
       desc: '',
       args: [],
     );

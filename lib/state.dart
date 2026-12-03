@@ -79,9 +79,7 @@ class GlobalState {
   bool _isExecutingTasks = false;
   bool _needsTaskRestart = false;
   Timer? _backgroundCoreGcTimer;
-  int _backgroundCoreGcToken = 0;
   Timer? _backgroundCleanupTimer;
-  DateTime? _backgroundCleanupAt;
   final Lock _scriptEvaluateLock = Lock();
   int _relayStamp = 0;
   bool isInit = false;
@@ -233,7 +231,7 @@ class GlobalState {
       system.isAndroid
           ? app.isAndroidTV().then((value) => _isAndroidTV = value)
           : Future<void>.value(),
-      ManagedScript.loadBundledVersion(),
+      ManagedScript.loadBundledDigest(),
       preferences.getConfig(deferBackup: deferBackup),
     ).wait;
     config =
@@ -367,16 +365,14 @@ class GlobalState {
     }
     backgroundMode.value = false;
     windows?.setBackgroundMemoryPriority(false);
-    _backgroundCoreGcToken++;
     _backgroundCoreGcTimer?.cancel();
     _backgroundCoreGcTimer = null;
     _backgroundCleanupTimer?.cancel();
     _backgroundCleanupTimer = null;
-    _backgroundCleanupAt = null;
-    _syncVpnState();
+    syncVpnState();
   }
 
-  Future<void> _syncVpnState() async {
+  Future<void> syncVpnState() async {
     if (!system.isAndroid) return;
     try {
       final actuallyRunning = await service?.getStatus() ?? false;
@@ -408,59 +404,37 @@ class GlobalState {
   }
 
   void _scheduleBackgroundCleanup() {
-    _scheduleBackgroundCoreGc(const Duration(seconds: 30), idleOnly: true);
-    _scheduleBackgroundResourceCleanup(
-      DateTime.now().add(Duration(seconds: system.isAndroid ? 180 : 300)),
-    );
-  }
-
-  void _scheduleBackgroundResourceCleanup(DateTime at) {
-    _backgroundCleanupAt = at;
-    _backgroundCleanupTimer?.cancel();
-    _backgroundCleanupTimer = Timer(at.difference(DateTime.now()), () {
-      _backgroundCleanupTimer = null;
-      _backgroundCleanupAt = null;
+    _backgroundCoreGcTimer?.cancel();
+    _backgroundCoreGcTimer = Timer(const Duration(seconds: 30), () {
+      _backgroundCoreGcTimer = null;
       if (!backgroundMode.value) {
         return;
       }
-      cleanupBackgroundResources();
+      unawaited(_checkAndRunBackgroundCoreGc());
     });
+
+    _backgroundCleanupTimer?.cancel();
+    _backgroundCleanupTimer = Timer(
+      Duration(seconds: system.isAndroid ? 180 : 300),
+      () {
+        _backgroundCleanupTimer = null;
+        if (!backgroundMode.value) {
+          return;
+        }
+        cleanupBackgroundResources();
+      },
+    );
   }
 
-  void _scheduleBackgroundCoreGc(Duration delay, {required bool idleOnly}) {
-    _backgroundCoreGcTimer?.cancel();
-    final token = ++_backgroundCoreGcToken;
-    _backgroundCoreGcTimer = Timer(delay, () {
-      _backgroundCoreGcTimer = null;
-      if (!backgroundMode.value || token != _backgroundCoreGcToken) {
-        return;
-      }
-      unawaited(_checkAndRunBackgroundCoreGc(token, idleOnly));
-    });
-  }
-
-  Future<void> _checkAndRunBackgroundCoreGc(int token, bool idleOnly) async {
-    if (!backgroundMode.value || !isInit || token != _backgroundCoreGcToken) {
+  Future<void> _checkAndRunBackgroundCoreGc() async {
+    if (!backgroundMode.value || !isInit) {
       return;
     }
     try {
-      final executed = await clashCore.requestGc(
+      await clashCore.requestGc(
         forceFreeOSMemory: true,
         purge: !system.isWindows,
-        idleOnly: idleOnly,
       );
-      if (executed ||
-          !idleOnly ||
-          !backgroundMode.value ||
-          token != _backgroundCoreGcToken) {
-        return;
-      }
-      const postpone = Duration(seconds: 30);
-      _scheduleBackgroundCoreGc(postpone, idleOnly: false);
-      final cleanupAt = _backgroundCleanupAt;
-      if (cleanupAt != null) {
-        _scheduleBackgroundResourceCleanup(cleanupAt.add(postpone));
-      }
     } catch (e) {
       commonPrint.debug('Background requestGc ignored: $e');
     }
@@ -489,11 +463,7 @@ class GlobalState {
     UpdateTasks? tasks,
     bool includeVpnService = true,
   ]) async {
-    if (system.isAndroid && isService) {
-      await clashLibHandler?.startListener();
-    } else {
-      await clashCore.startListener();
-    }
+    await clashCore.startListener();
     await handleStartWithActiveListener(tasks, includeVpnService);
   }
 
@@ -541,11 +511,7 @@ class GlobalState {
     Object? stopError;
     StackTrace? stopStackTrace;
     try {
-      if (system.isAndroid && isService) {
-        await clashLibHandler?.stopListener();
-      } else {
-        await clashCore.stopListener();
-      }
+      await clashCore.stopListener();
     } catch (error, stackTrace) {
       stopError = error;
       stopStackTrace = stackTrace;
@@ -752,6 +718,7 @@ class GlobalState {
   Future<SetupParams> buildSetupParams({
     required ClashConfig patchConfig,
     Profile? profile,
+    bool runScript = true,
   }) async {
     final targetProfile = profile ?? config.currentProfile;
     final params = SetupParams(
@@ -764,7 +731,9 @@ class GlobalState {
     return params.copyWith(
       profilePath: await appPath.getProfilePath(targetProfile.id),
       ageSecretKey: targetProfile.ageSecretKey ?? '',
-      scriptedConfig: await _writeScriptedConfig(targetProfile),
+      scriptedConfig: runScript
+          ? await _writeScriptedConfig(targetProfile)
+          : '',
       patch: await buildPatchParams(
         patchConfig: patchConfig,
         profile: targetProfile,
@@ -793,6 +762,100 @@ class GlobalState {
       ),
       profile: profile,
     );
+  }
+
+  String? _coldStartData;
+
+  Future<String> _coldStartScriptPath({bool pending = false}) async {
+    final relayPath = await appPath.relayPath;
+    final suffix = pending ? '.pending' : '';
+    return '$relayPath${Platform.pathSeparator}cache-coldstart$suffix.json';
+  }
+
+  Future<void> stageColdStartScript(String scriptedConfig) async {
+    if (service == null) return;
+    try {
+      final pending = File(await _coldStartScriptPath(pending: true));
+      if (scriptedConfig.isNotEmpty) {
+        await File(scriptedConfig).copy(pending.path);
+      } else if (await pending.exists()) {
+        await pending.delete();
+      }
+    } catch (e) {
+      commonPrint.warn('Stage cold start script failed: $e', module: 'Service');
+    }
+  }
+
+  Future<void> commitColdStartScript(String profileId) async {
+    if (service == null) return;
+    String? scriptPath = '';
+    try {
+      final pending = File(await _coldStartScriptPath(pending: true));
+      final target = File(await _coldStartScriptPath());
+      if (await pending.exists()) {
+        scriptPath = (await pending.rename(target.path)).path;
+      } else if (await target.exists()) {
+        await target.delete();
+      }
+    } catch (e) {
+      scriptPath = null;
+      commonPrint.warn('Keep cold start script failed: $e', module: 'Service');
+    }
+    await syncColdStart(scriptProfile: profileId, scriptPath: scriptPath);
+  }
+
+  Future<void> syncColdStart({
+    bool runScript = false,
+    String? scriptProfile,
+    String? scriptPath,
+  }) async {
+    final coldStart = service;
+    if (coldStart == null) return;
+    try {
+      final profile = config.currentProfile;
+      var recordProfile = scriptProfile;
+      var recordPath = scriptPath;
+      if (runScript && profile != null) {
+        final scripted = await _writeScriptedConfig(profile);
+        recordProfile = profile.id;
+        recordPath = scripted.isEmpty
+            ? ''
+            : (await File(scripted).rename(await _coldStartScriptPath())).path;
+      }
+      final vpnProps = config.vpnProps;
+      final data = json.encode({
+        'init': InitParams(
+          homeDir: await appPath.homeDirPath,
+          version: await system.version,
+        ),
+        'state': getCoreState(),
+        'profile-id': profile?.id ?? '',
+        'profile-name': profile?.label ?? 'Bettbox',
+        'script': profile != null && _scriptActive(profile),
+        'auto-run': config.appSetting.autoRun,
+        'speed-notification': vpnProps.networkSpeedNotification,
+        'high-priority-notification': vpnProps.highPriorityNotification,
+        'smart-auto-stop': vpnProps.smartAutoStop,
+        'smart-auto-stop-networks': vpnProps.smartAutoStopNetworks,
+        'start-tip': appLocalizations.startVpn,
+        'stop-tip': appLocalizations.stopVpn,
+        if (profile != null)
+          'setup': await buildSetupParams(
+            patchConfig: config.patchClashConfig.copyWith.tun(enable: false),
+            profile: profile,
+            runScript: false,
+          ),
+      });
+      if (recordPath == null && data == _coldStartData) return;
+      _coldStartData = data;
+      await coldStart.syncColdStart(
+        data,
+        scriptProfile: recordPath == null ? null : recordProfile ?? '',
+        scriptPath: recordPath,
+      );
+    } catch (e) {
+      commonPrint.warn('Sync cold start failed: $e', module: 'Service');
+    }
   }
 
   Future<String> getRuntimeConfigContent({
@@ -1097,8 +1160,7 @@ class GlobalState {
     }
     final stat = await profileFile.stat();
     return [
-      packageInfo.version,
-      packageInfo.buildNumber,
+      scriptCacheVersion,
       stat.modified.microsecondsSinceEpoch,
       stat.size,
       profile.ageSecretKey ?? '',
@@ -1112,24 +1174,12 @@ class GlobalState {
     String output, {
     required bool managed,
     required bool refresh,
-  }) async {
-    final providersPath = managed
-        ? await appPath.getProvidersDirPath(profile.id)
-        : null;
-    final handler = clashLibHandler;
-    if (handler != null) {
-      return handler.exportConfig(
-        profile.id,
-        output,
-        ageSecretKey: profile.ageSecretKey,
-        providersPath: providersPath,
-      );
-    }
+  }) {
     return clashCore.exportConfig(
       profile.id,
       output,
       ageSecretKey: profile.ageSecretKey,
-      expandProviders: providersPath != null,
+      expandProviders: managed,
       refresh: refresh,
     );
   }
@@ -1287,6 +1337,11 @@ class GlobalState {
         return <String, dynamic>{
           for (final key in _profileSnippetKeys)
             if (decoded.containsKey(key)) key: decoded[key],
+          if (decoded['proxies'] case final List<Object?> proxies)
+            'proxies': [
+              for (final proxy in proxies)
+                if (proxy case {'name': final String name}) name,
+            ],
         };
       });
     } finally {
@@ -1320,20 +1375,12 @@ class GlobalState {
               if (!entry.value) entry.key,
           ]
         : const <String>[];
-    return await switch (clashLibHandler != null) {
-      true => clashLibHandler!.getConfig(
-        profileId,
-        ageSecretKey: ageSecretKey,
-        disabledGroups: disabledGroups,
-        snippet: true,
-      ),
-      false => clashCore.getConfig(
-        profileId,
-        ageSecretKey: ageSecretKey,
-        disabledGroups: disabledGroups,
-        snippet: true,
-      ),
-    };
+    return await clashCore.getConfig(
+      profileId,
+      ageSecretKey: ageSecretKey,
+      disabledGroups: disabledGroups,
+      snippet: true,
+    );
   }
 
   /// BETTBOX-CUSTOM: Tailscale 节点扫描需要完整配置（含 proxies），
@@ -1367,18 +1414,11 @@ class GlobalState {
               if (!entry.value) entry.key,
           ]
         : const <String>[];
-    final configMap = await switch (clashLibHandler != null) {
-      true => clashLibHandler!.getConfig(
-        profileId,
-        ageSecretKey: ageSecretKey,
-        disabledGroups: disabledGroups,
-      ),
-      false => clashCore.getConfig(
-        profileId,
-        ageSecretKey: ageSecretKey,
-        disabledGroups: disabledGroups,
-      ),
-    };
+    final configMap = await clashCore.getConfig(
+      profileId,
+      ageSecretKey: ageSecretKey,
+      disabledGroups: disabledGroups,
+    );
     configMap['rules'] = configMap['rule'];
     configMap.remove('rule');
     return configMap;

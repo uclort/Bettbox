@@ -178,7 +178,13 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		},
 		SystemPacketListener: func(ctx context.Context, network, address string) (net.PacketConn, error) {
 			log.Debugln("[Tailscale](%s) SystemPacketListener: start listen %s %s", option.Name, network, address)
-			pc, err := outbound.dialer.ListenPacket(ctx, network, address, netip.AddrPort{})
+			var rAddrPort netip.AddrPort
+			if strings.HasSuffix(network, "6") {
+				rAddrPort = netip.AddrPortFrom(netip.IPv6Unspecified(), 0)
+			} else {
+				rAddrPort = netip.AddrPortFrom(netip.IPv4Unspecified(), 0)
+			}
+			pc, err := outbound.dialer.ListenPacket(ctx, network, address, rAddrPort)
 			log.Debugln("[Tailscale](%s) SystemPacketListener: finish listen %s %s, err: %v", option.Name, network, address, err)
 			// BETTBOX-CUSTOM: 代理建不了 UDP 时退回仅 DERP 中继，节点仍能启动（见 tailscale_noudp.go）。
 			if err != nil && option.DialerProxy != "" {

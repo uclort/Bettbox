@@ -15,6 +15,7 @@ import 'package:bett_box/views/config/experimental.dart';
 import 'package:bett_box/views/config/general.dart';
 import 'package:bett_box/views/config/network.dart';
 import 'package:bett_box/views/config/tailscale.dart';
+import 'package:bett_box/views/config/dns.dart';
 import 'package:bett_box/views/config/ntp.dart';
 import 'package:bett_box/views/config/sniffer.dart';
 import 'package:bett_box/views/config/tunnel.dart';
@@ -1064,12 +1065,12 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     items.addAll([
       if (system.isDesktop)
         _SearchItem(
-        title: appLocalizations.tailscaleCoexist,
-        subtitle: appLocalizations.tailscaleCoexistDesc,
-        category: tailscaleCategory,
-        onTap: (context, _) =>
-            _pushPage(context, 'Tailscale', const TailscaleListView()),
-      ),
+          title: appLocalizations.tailscaleCoexist,
+          subtitle: appLocalizations.tailscaleCoexistDesc,
+          category: tailscaleCategory,
+          onTap: (context, _) =>
+              _pushPage(context, 'Tailscale', const TailscaleListView()),
+        ),
       _SearchItem(
         title: appLocalizations.tailscaleNode,
         subtitle: appLocalizations.tailscaleNodeDesc,
@@ -1085,6 +1086,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
             _pushPage(context, 'Tailscale', const TailscaleListView()),
       ),
     ]);
+    items.add(
+      _SearchItem(
+        title: 'DNS',
+        subtitle: appLocalizations.dnsDesc,
+        category: configCategory,
+        onTap: (context, _) => showDnsConfig(context),
+      ),
+    );
 
     final ntpCategory = '$configCategory/NTP';
     items.addAll([

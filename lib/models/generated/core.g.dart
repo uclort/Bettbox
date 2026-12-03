@@ -207,6 +207,7 @@ const _$AppMessageTypeEnumMap = {
   AppMessageType.stunTest: 'stunTest',
   AppMessageType.iperf: 'iperf',
   AppMessageType.localPing: 'localPing',
+  AppMessageType.traceroute: 'traceroute',
 };
 
 _InvokeMessage _$InvokeMessageFromJson(Map<String, dynamic> json) =>
@@ -373,6 +374,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.cancelStunTest: 'cancelStunTest',
   ActionMethod.routeTrace: 'routeTrace',
   ActionMethod.dnsQuery: 'dnsQuery',
+  ActionMethod.dnsTrace: 'dnsTrace',
   ActionMethod.mrsPrepare: 'mrsPrepare',
   ActionMethod.mrsLookup: 'mrsLookup',
   ActionMethod.mrsDump: 'mrsDump',
@@ -394,9 +396,13 @@ const _$ActionMethodEnumMap = {
   ActionMethod.cancelIperfClient: 'cancelIperfClient',
   ActionMethod.startLocalPing: 'startLocalPing',
   ActionMethod.cancelLocalPing: 'cancelLocalPing',
+  ActionMethod.startTraceroute: 'startTraceroute',
+  ActionMethod.cancelTraceroute: 'cancelTraceroute',
   ActionMethod.parseNodes: 'parseNodes',
   ActionMethod.registerWarp: 'registerWarp',
   ActionMethod.testNode: 'testNode',
+  ActionMethod.getOverlayStatus: 'getOverlayStatus',
+  ActionMethod.pruneOverlay: 'pruneOverlay',
   ActionMethod.setState: 'setState',
   ActionMethod.startTun: 'startTun',
   ActionMethod.stopTun: 'stopTun',

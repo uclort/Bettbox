@@ -16,11 +16,7 @@ mixin ClashInterface {
 
   Future<bool> get isInit;
 
-  Future<bool> forceGc({
-    bool forceFreeOSMemory = false,
-    bool purge = true,
-    bool idleOnly = false,
-  });
+  Future<bool> forceGc({bool forceFreeOSMemory = false, bool purge = true});
 
   FutureOr<String> validateConfig(
     String data, {
@@ -132,6 +128,10 @@ mixin ClashInterface {
   Future<String> startLocalPing(String params, Duration timeout);
 
   FutureOr<bool> cancelLocalPing();
+
+  Future<String> startTraceroute(String params, Duration timeout);
+
+  FutureOr<bool> cancelTraceroute();
 
   Future<String> toolboxInvoke(ActionMethod method, {String data = ''});
 
@@ -391,16 +391,8 @@ abstract class ClashHandlerInterface with ClashInterface {
   }
 
   @override
-  Future<bool> forceGc({
-    bool forceFreeOSMemory = false,
-    bool purge = true,
-    bool idleOnly = false,
-  }) {
-    final data = !forceFreeOSMemory
-        ? 'false'
-        : idleOnly
-        ? (purge ? 'idle' : 'idle-free')
-        : (purge ? 'true' : 'free');
+  Future<bool> forceGc({bool forceFreeOSMemory = false, bool purge = true}) {
+    final data = !forceFreeOSMemory ? 'false' : (purge ? 'true' : 'free');
     return invoke<bool>(method: ActionMethod.forceGc, data: data);
   }
 
@@ -900,6 +892,20 @@ abstract class ClashHandlerInterface with ClashInterface {
   @override
   FutureOr<bool> cancelLocalPing() {
     return invoke<bool>(method: ActionMethod.cancelLocalPing);
+  }
+
+  @override
+  Future<String> startTraceroute(String params, Duration timeout) {
+    return invoke<String>(
+      method: ActionMethod.startTraceroute,
+      data: params,
+      timeout: timeout,
+    );
+  }
+
+  @override
+  FutureOr<bool> cancelTraceroute() {
+    return invoke<bool>(method: ActionMethod.cancelTraceroute);
   }
 
   @override

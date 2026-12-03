@@ -5,7 +5,6 @@ package main
 import "C"
 import (
 	"context"
-	bridge "core/dart-bridge"
 	"core/platform"
 	"core/state"
 	"core/toolbox"
@@ -139,6 +138,7 @@ func handleStartTun(fd int, callback unsafe.Pointer) bool {
 		}
 		tunHandler.Store(handler)
 		initTunHook()
+		resetOverlays(tunnel.Proxies(), tunnel.Providers())
 		tunListener, _ := t.Start(fd, currentConfig.General.Tun.Device, currentConfig.General.Tun.Stack, currentConfig.General.Tun.DisableICMPForwarding, uint32(currentConfig.General.Tun.MTU), currentConfig.General.IPv6, currentConfig.General.Tun.CongestionController)
 		if tunListener == nil {
 			tunHandler.Store(nil)
@@ -254,26 +254,34 @@ func nextHandle(action *Action, result ActionResult) bool {
 }
 
 //export quickStart
-func quickStart(initParamsChar *C.char, paramsChar *C.char, stateParamsChar *C.char, port C.longlong) {
-	i := int64(port)
-	paramsString := C.GoString(initParamsChar)
-	bytes := []byte(C.GoString(paramsChar))
-	stateParams := C.GoString(stateParamsChar)
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				bridge.SendToPort(i, fmt.Sprintf("panic: %v", r))
-			}
-		}()
-		res := handleInitClash(paramsString)
-		if res == false {
-			bridge.SendToPort(i, "init error")
-			return
+func quickStart(initParamsChar *C.char, paramsChar *C.char, stateParamsChar *C.char) *C.char {
+	return C.CString(handleQuickStart(
+		C.GoString(initParamsChar),
+		C.GoString(paramsChar),
+		C.GoString(stateParamsChar),
+	))
+}
+
+func handleQuickStart(initParams, params, stateParams string) (res string) {
+	defer func() {
+		if r := recover(); r != nil {
+			res = fmt.Sprintf("panic: %v", r)
 		}
-		handleSetState(stateParams)
-		result, _ := json.Marshal(handleSetupConfig(bytes))
-		bridge.SendToPort(i, string(result))
 	}()
+	if !handleInitClash(initParams) {
+		return "init error"
+	}
+	handleSetState(stateParams)
+	result, _ := json.Marshal(handleSetupConfig([]byte(params)))
+	return string(result)
+}
+
+//export forceGc
+func forceGc() {
+	defer func() {
+		_ = recover()
+	}()
+	handleForceGc(true, true)
 }
 
 //export startTUN
@@ -290,6 +298,17 @@ func startTUN(fd C.int, callback unsafe.Pointer) (ok bool) {
 //export getRunTime
 func getRunTime() *C.char {
 	return C.CString(handleGetRunTime())
+}
+
+//export getTrafficPair
+func getTrafficPair(up *C.longlong, down *C.longlong) {
+	u, d := getTrafficNow()
+	if up != nil {
+		*up = C.longlong(u)
+	}
+	if down != nil {
+		*down = C.longlong(d)
+	}
 }
 
 //export stopTun

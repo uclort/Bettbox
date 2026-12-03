@@ -151,6 +151,14 @@ List<_ToolItem> _buildTools() {
       open: (context) => push(context, const LocalPingPage()),
     ),
     _ToolItem(
+      id: 'traceroute',
+      icon: Icons.alt_route_rounded,
+      color: const Color(0xFF8E5BD0),
+      title: appLocalizations.traceroute,
+      description: appLocalizations.tracerouteDesc,
+      open: (context) => push(context, const TraceroutePage()),
+    ),
+    _ToolItem(
       id: 'iperf',
       icon: Icons.lan_rounded,
       color: const Color(0xFFC2571A),
@@ -197,6 +205,12 @@ class ToolboxView extends ConsumerStatefulWidget {
 
 class _ToolboxViewState extends ConsumerState<ToolboxView> {
   bool _editing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ToolHistoryStore.instance.preload();
+  }
 
   List<_Tile> _tiles() => _resolveTiles(
     _buildTools(),
