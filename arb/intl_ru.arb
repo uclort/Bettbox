@@ -1498,5 +1498,12 @@
   "providersUpdateFailedTitle": "Не удалось обновить провайдеры",
   "providersUpdatePartialTitle": "Часть провайдеров не обновилась",
   "providersUpdateFailedBody": "Ошибок: {count} — {names}",
-  "providersUpdatePartialBody": "Обновлено: {succeeded}, ошибок: {failed} — {names}"
+  "providersUpdatePartialBody": "Обновлено: {succeeded}, ошибок: {failed} — {names}",
+  "trayUpdateProfile": "Обновить профиль",
+  "trayUpdatingProfile": "Обновление профиля…",
+  "trayNoProfile": "Профиль не выбран",
+  "trayProfileNotUpdatable": "«{name}» — локальный файл, обновление не требуется",
+  "profileUpdatedTitle": "Профиль обновлён",
+  "profileUpdatedBody": "«{name}» обновлён",
+  "profileUpdateFailedTitle": "Не удалось обновить профиль"
 }

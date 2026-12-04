@@ -1584,5 +1584,12 @@
   "providersUpdateFailedTitle": "Provider update failed",
   "providersUpdatePartialTitle": "Some providers failed to update",
   "providersUpdateFailedBody": "{count} failed: {names}",
-  "providersUpdatePartialBody": "{succeeded} updated, {failed} failed: {names}"
+  "providersUpdatePartialBody": "{succeeded} updated, {failed} failed: {names}",
+  "trayUpdateProfile": "Update Profile",
+  "trayUpdatingProfile": "Updating Profile…",
+  "trayNoProfile": "No profile selected",
+  "trayProfileNotUpdatable": "{name} is a local file and doesn't need updating",
+  "profileUpdatedTitle": "Profile updated",
+  "profileUpdatedBody": "{name} updated",
+  "profileUpdateFailedTitle": "Profile update failed"
 }

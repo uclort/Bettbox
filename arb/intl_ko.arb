@@ -1494,5 +1494,12 @@
   "providersUpdateFailedTitle": "프로바이더 업데이트 실패",
   "providersUpdatePartialTitle": "일부 프로바이더 업데이트 실패",
   "providersUpdateFailedBody": "{count}개 실패: {names}",
-  "providersUpdatePartialBody": "성공 {succeeded}개, 실패 {failed}개: {names}"
+  "providersUpdatePartialBody": "성공 {succeeded}개, 실패 {failed}개: {names}",
+  "trayUpdateProfile": "프로필 업데이트",
+  "trayUpdatingProfile": "프로필 업데이트 중…",
+  "trayNoProfile": "선택된 프로필이 없습니다",
+  "trayProfileNotUpdatable": "'{name}'은(는) 로컬 파일이라 업데이트할 필요가 없습니다",
+  "profileUpdatedTitle": "프로필 업데이트 완료",
+  "profileUpdatedBody": "'{name}' 업데이트됨",
+  "profileUpdateFailedTitle": "프로필 업데이트 실패"
 }

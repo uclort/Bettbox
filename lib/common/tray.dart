@@ -392,6 +392,9 @@ class Tray {
       final isUpdatingProviders =
           globalState.isInit &&
           globalState.appController.isUpdatingAllProviders;
+      final isUpdatingProfile =
+          globalState.isInit &&
+          globalState.appController.isUpdatingCurrentProfile;
       final List<MenuItem> moreMenuItems = [
         MenuItem.checkbox(
           label: appLocalizations.autoLaunch,
@@ -401,6 +404,27 @@ class Tray {
           checked: trayState.autoLaunch,
         ),
         _buildCopyEnvSubmenu(trayState.port),
+        // BETTBOX-CUSTOM: 更新当前配置（订阅 / 合并订阅），进行中置灰，结果走系统通知。
+        MenuItem(
+          key: 'update-profile',
+          label: isUpdatingProfile
+              ? appLocalizations.trayUpdatingProfile
+              : appLocalizations.trayUpdateProfile,
+          disabled: isUpdatingProfile,
+          onClick: (_) async {
+            final appController = globalState.appController;
+            if (appController.isUpdatingCurrentProfile) return;
+            try {
+              await appController.updateCurrentProfileFromTray();
+            } catch (error) {
+              await showSystemNotification(
+                title: appLocalizations.profileUpdateFailedTitle,
+                body: '$error',
+                isError: true,
+              );
+            }
+          },
+        ),
         // BETTBOX-CUSTOM: 与「外部资源 → 提供者」右上角全部更新共用同一任务，进行中置灰。
         MenuItem(
           key: 'update-all-providers',

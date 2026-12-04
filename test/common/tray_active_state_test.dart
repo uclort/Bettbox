@@ -133,7 +133,7 @@ void main() {
   });
 
   // BETTBOX-CUSTOM: 托盘「更多」里的「更新全部提供者」与外部资源页全部更新共用任务。
-  test('托盘更多菜单包含更新全部提供者', () async {
+  test('托盘更多菜单包含更新配置与更新全部提供者', () async {
     globalState.config = Config(themeProps: defaultThemeProps);
     const channel = MethodChannel('tray_manager');
     final calls = <MethodCall>[];
@@ -172,5 +172,17 @@ void main() {
     );
     expect(update['label'], '更新全部提供者');
     expect(update['disabled'], isFalse);
+
+    // BETTBOX-CUSTOM: 「更新配置」紧挨在「更新全部提供者」上方。
+    final keys = moreItems
+        .cast<Map<dynamic, dynamic>>()
+        .map((item) => item['key'])
+        .toList();
+    final profileIndex = keys.indexOf('update-profile');
+    expect(profileIndex, greaterThanOrEqualTo(0));
+    expect(keys[profileIndex + 1], 'update-all-providers');
+    final updateProfile = moreItems.cast<Map<dynamic, dynamic>>()[profileIndex];
+    expect(updateProfile['label'], '更新配置');
+    expect(updateProfile['disabled'], isFalse);
   });
 }

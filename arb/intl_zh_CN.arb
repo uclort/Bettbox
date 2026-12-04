@@ -1585,5 +1585,12 @@
   "providersUpdateFailedTitle": "提供者更新失败",
   "providersUpdatePartialTitle": "部分提供者更新失败",
   "providersUpdateFailedBody": "{count} 个失败：{names}",
-  "providersUpdatePartialBody": "成功 {succeeded} 个，失败 {failed} 个：{names}"
+  "providersUpdatePartialBody": "成功 {succeeded} 个，失败 {failed} 个：{names}",
+  "trayUpdateProfile": "更新配置",
+  "trayUpdatingProfile": "正在更新配置…",
+  "trayNoProfile": "当前没有选中的配置",
+  "trayProfileNotUpdatable": "「{name}」是本地文件，无需更新",
+  "profileUpdatedTitle": "配置更新完成",
+  "profileUpdatedBody": "已更新「{name}」",
+  "profileUpdateFailedTitle": "配置更新失败"
 }

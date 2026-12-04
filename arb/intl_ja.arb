@@ -1494,5 +1494,12 @@
   "providersUpdateFailedTitle": "プロバイダーの更新に失敗しました",
   "providersUpdatePartialTitle": "一部のプロバイダーの更新に失敗しました",
   "providersUpdateFailedBody": "{count} 件失敗：{names}",
-  "providersUpdatePartialBody": "成功 {succeeded} 件、失敗 {failed} 件：{names}"
+  "providersUpdatePartialBody": "成功 {succeeded} 件、失敗 {failed} 件：{names}",
+  "trayUpdateProfile": "プロファイルを更新",
+  "trayUpdatingProfile": "プロファイルを更新中…",
+  "trayNoProfile": "プロファイルが選択されていません",
+  "trayProfileNotUpdatable": "「{name}」はローカルファイルのため更新不要です",
+  "profileUpdatedTitle": "プロファイルを更新しました",
+  "profileUpdatedBody": "「{name}」を更新しました",
+  "profileUpdateFailedTitle": "プロファイルの更新に失敗しました"
 }

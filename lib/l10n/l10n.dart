@@ -13803,6 +13803,76 @@ class AppLocalizations {
       args: [succeeded, failed, names],
     );
   }
+
+  /// `Update Profile`
+  String get trayUpdateProfile {
+    return Intl.message(
+      'Update Profile',
+      name: 'trayUpdateProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updating Profile…`
+  String get trayUpdatingProfile {
+    return Intl.message(
+      'Updating Profile…',
+      name: 'trayUpdatingProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No profile selected`
+  String get trayNoProfile {
+    return Intl.message(
+      'No profile selected',
+      name: 'trayNoProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{name} is a local file and doesn't need updating`
+  String trayProfileNotUpdatable(Object name) {
+    return Intl.message(
+      '$name is a local file and doesn\'t need updating',
+      name: 'trayProfileNotUpdatable',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Profile updated`
+  String get profileUpdatedTitle {
+    return Intl.message(
+      'Profile updated',
+      name: 'profileUpdatedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{name} updated`
+  String profileUpdatedBody(Object name) {
+    return Intl.message(
+      '$name updated',
+      name: 'profileUpdatedBody',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Profile update failed`
+  String get profileUpdateFailedTitle {
+    return Intl.message(
+      'Profile update failed',
+      name: 'profileUpdateFailedTitle',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

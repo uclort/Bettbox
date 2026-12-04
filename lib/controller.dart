@@ -1077,6 +1077,71 @@ class AppController {
     return task;
   }
 
+  // BETTBOX-CUSTOM: 托盘「更多 → 更新配置」：更新当前配置（订阅重新下载，合并订阅重新生成），
+  // 进行中托盘项置灰，结束后发系统通知；本地文件配置无需更新，同样用系统通知提示。
+  Future<void>? _updatingCurrentProfile;
+
+  bool get isUpdatingCurrentProfile => _updatingCurrentProfile != null;
+
+  Future<void> updateCurrentProfileFromTray() {
+    final running = _updatingCurrentProfile;
+    if (running != null) return running;
+    late final Future<void> task;
+    task = _runCurrentProfileUpdate().whenComplete(() {
+      if (identical(_updatingCurrentProfile, task)) {
+        _updatingCurrentProfile = null;
+      }
+      unawaited(updateTray());
+    });
+    _updatingCurrentProfile = task;
+    unawaited(updateTray());
+    return task;
+  }
+
+  Future<void> _runCurrentProfileUpdate() async {
+    final profile = _ref.read(currentProfileProvider);
+    if (profile == null) {
+      await showSystemNotification(
+        title: appLocalizations.trayUpdateProfile,
+        body: appLocalizations.trayNoProfile,
+      );
+      return;
+    }
+    final name = profile.label ?? profile.id;
+    if (profile.type == ProfileType.file) {
+      await showSystemNotification(
+        title: appLocalizations.trayUpdateProfile,
+        body: appLocalizations.trayProfileNotUpdatable(name),
+      );
+      return;
+    }
+    // 页面上正在更新同一个配置时不重复发起，也不发通知（结果由页面展示）。
+    if (_updatingProfileIds.contains(profile.id)) return;
+    try {
+      if (profile.type == ProfileType.bundle) {
+        await generateBundle(profile.id, refresh: true);
+      } else {
+        setProfile(profile.copyWith(isUpdating: true));
+        await updateProfile(profile, applyUnchanged: false);
+      }
+    } catch (e) {
+      final latest = _ref.read(profilesProvider).getProfile(profile.id);
+      if (latest != null && latest.isUpdating) {
+        setProfile(latest.copyWith(isUpdating: false));
+      }
+      await showSystemNotification(
+        title: appLocalizations.profileUpdateFailedTitle,
+        body: '$name: ${e.formatError}',
+        isError: true,
+      );
+      return;
+    }
+    await showSystemNotification(
+      title: appLocalizations.profileUpdatedTitle,
+      body: appLocalizations.profileUpdatedBody(name),
+    );
+  }
+
   Future<void> _runExternalProvidersUpdate({
     String? type,
     TextStyle? messageStyle,

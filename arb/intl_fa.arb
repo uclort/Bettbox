@@ -1494,5 +1494,12 @@
   "providersUpdateFailedTitle": "به‌روزرسانی ارائه‌دهندگان ناموفق بود",
   "providersUpdatePartialTitle": "به‌روزرسانی برخی ارائه‌دهندگان ناموفق بود",
   "providersUpdateFailedBody": "{count} ناموفق: {names}",
-  "providersUpdatePartialBody": "{succeeded} موفق، {failed} ناموفق: {names}"
+  "providersUpdatePartialBody": "{succeeded} موفق، {failed} ناموفق: {names}",
+  "trayUpdateProfile": "به‌روزرسانی پروفایل",
+  "trayUpdatingProfile": "در حال به‌روزرسانی پروفایل…",
+  "trayNoProfile": "هیچ پروفایلی انتخاب نشده است",
+  "trayProfileNotUpdatable": "«{name}» فایل محلی است و نیازی به به‌روزرسانی ندارد",
+  "profileUpdatedTitle": "پروفایل به‌روزرسانی شد",
+  "profileUpdatedBody": "«{name}» به‌روزرسانی شد",
+  "profileUpdateFailedTitle": "به‌روزرسانی پروفایل ناموفق بود"
 }

@@ -1584,5 +1584,12 @@
   "providersUpdateFailedTitle": "提供者更新失敗",
   "providersUpdatePartialTitle": "部分提供者更新失敗",
   "providersUpdateFailedBody": "{count} 個失敗：{names}",
-  "providersUpdatePartialBody": "成功 {succeeded} 個，失敗 {failed} 個：{names}"
+  "providersUpdatePartialBody": "成功 {succeeded} 個，失敗 {failed} 個：{names}",
+  "trayUpdateProfile": "更新配置",
+  "trayUpdatingProfile": "正在更新配置…",
+  "trayNoProfile": "目前沒有選取的配置",
+  "trayProfileNotUpdatable": "「{name}」是本機檔案，無需更新",
+  "profileUpdatedTitle": "配置更新完成",
+  "profileUpdatedBody": "已更新「{name}」",
+  "profileUpdateFailedTitle": "配置更新失敗"
 }
