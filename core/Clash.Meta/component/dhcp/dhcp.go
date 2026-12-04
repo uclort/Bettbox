@@ -17,7 +17,8 @@ var (
 )
 
 func ResolveDNSFromDHCP(context context.Context, ifaceName string) ([]netip.Addr, error) {
-	// BETTBOX-CUSTOM: macOS 优先读取系统已持有的接口 DNS，避免重复 DHCPDISCOVER 被企业网络忽略。
+	// BETTBOX-CUSTOM: macOS 优先读取系统已持有的接口 DNS（DHCP 租约优先，其次 Scoped Resolver），
+	// 避免重复 DHCPDISCOVER 被企业网络忽略。
 	if dns, err := resolveDNSFromSystem(context, ifaceName); err == nil && len(dns) > 0 {
 		return dns, nil
 	}

@@ -1,3 +1,9 @@
+### 2026-12-04 修复只连有线网时绑定网卡的直连节点解析超时
+
+- 问题：只插网线（en5 为默认出口）时，`CC-intranet` 的 `en5` 节点访问域名全部超时，纯 IP 正常。开启 TUN 时 Bettbox 把默认出口网络服务的 DNS 改成 `223.5.5.5`，`scutil --dns` 中 en5 的 Scoped Resolver 随之变成 `223.5.5.5`；`dns-follow-interface` 在 macOS 上优先读取 Scoped Resolver，于是"跟随接口 DNS"跟随到了 Bettbox 自己写入的公网 DNS，而公司网络封锁公网 UDP 53，只有 DHCP 下发的内网 DNS（10.255.18.3/4）可用。连上 Wi-Fi 后默认出口切走、en5 的 DNS 恢复，所以只在纯有线时出现。
+- 修复：macOS 的 `dhcp://<interface>` 先用 `ipconfig getpacket <interface>` 读取 DHCP 租约里的 `domain_name_server`（不受手动 DNS 影响），没有租约（静态地址、PPP、VPN 等）时再读 Scoped Resolver，仍失败才走 DHCP 广播。系统 DNS 托管逻辑不变。
+- 验证：新增 `TestParseDHCPPacketDNS`；本机在 en5 系统 DNS 已被改为 `223.5.5.5` 的状态下实测读到 `10.255.18.3, 10.255.18.4`；`go test ./transport/snell ./adapter/outbound ./component/dialer ./component/dhcp ./config ./constant ./dns ./listener/sing_tun ./tunnel ./tunnel/statistic` 全部通过，linux / windows 交叉编译通过。
+
 ### 2026-12-03 「更新全部提供者」增加系统通知
 
 - 托盘「更多 → 更新全部提供者」、外部资源页全部更新、仪表盘更新结束后发系统通知（类似 Surge）：全部成功显示「提供者更新完成，已更新 N 个提供者」，部分失败显示成功与失败数量并列出失败的提供者，全部失败显示「提供者更新失败」。

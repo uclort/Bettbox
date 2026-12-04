@@ -108,7 +108,8 @@
 - direct proxy 支持 `dns-follow-interface`；仅在配置 `interface-name` 时生效，省略默认为 `true`。
 - direct proxy 支持 `allow-other-interface`，省略默认为 `true`；指定接口不存在、未运行或缺少目标协议族地址时，连接和接口 DNS 一并回退到当前默认接口。
 - 显式设为 `false` 时保持严格接口绑定；接口可用但普通连接失败时不会越权回退。
-- macOS 的 `dhcp://<interface>` 优先读取系统 Scoped Resolver，读取不到时再使用 Mihomo DHCP 广播；DNS 失败或连接重置时按需刷新并重试，其他平台保留原一小时缓存。
+- macOS 的 `dhcp://<interface>` 依次读取：①`ipconfig getpacket <interface>` 的 DHCP 租约 `domain_name_server`；②系统 Scoped Resolver（`scutil --dns`，覆盖静态地址、PPP、VPN 等无租约接口）；③Mihomo DHCP 广播。DNS 失败或连接重置时按需刷新并重试，其他平台保留原一小时缓存。
+- 2026-12-04 租约优先的原因：开启 TUN 时 macOS DNS 托管（`lib/common/system.dart` 的 `_hijackDns`）把默认出口网络服务的 DNS 改成 `223.5.5.5`，该接口的 Scoped Resolver 随之变成 `223.5.5.5`；只连有线（en5 为默认出口）时，`CC-intranet` 的 `en5` 节点因此用公网 DNS 解析，公司网络封锁公网 UDP 53，全部超时（纯 IP 正常）。DHCP 租约不受手动 DNS 影响。不要为了"跟随系统设置"改回只读 Scoped Resolver，也不要让 DNS 托管改非默认出口的网络服务。代码落点 `component/dhcp/system_darwin.go`（`parseDHCPPacketDNS`），回归 `component/dhcp/system_darwin_test.go` 的 `TestParseDHCPPacketDNS`；实机验证：en5 系统 DNS 为 `223.5.5.5` 时 `resolveDNSFromSystem("en5")` 返回 `10.255.18.3, 10.255.18.4`。
 - 标记位于 `core/Clash.Meta/adapter/outbound/direct.go`、`patch_direct.go`、`component/dialer/options.go`、`component/dhcp/dhcp.go` 和 `dns/dhcp.go`；对应目录测试必须保留。
 - 2026-11-23 上游 v1.19.10（`4d849eaa`）把 DIRECT 的 UDP 监听移到 `patch_direct.go` 的 `listenPacket`（避开正在使用的源端口），但其中用的是 `d.DialOptions()`，会丢掉 `allow-other-interface`；已改为自定义的 `d.dialOptions()`。融合时若上游再改该函数，须保持 UDP 与 TCP 使用同一组拨号选项。
 
