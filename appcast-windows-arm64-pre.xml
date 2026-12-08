@@ -6,9 +6,9 @@
     <description>Bettbox 自定义版本更新源</description>
     <language>zh-CN</language>
     <item>
-      <title>Bettbox 1.20.4+2090000282</title>
-      <pubDate>Fri, 04 Dec 2026 02:40:41 +0000</pubDate>
-      <link>https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4+2090000282</link>
+      <title>Bettbox 1.20.4+2090000283</title>
+      <pubDate>Tue, 08 Dec 2026 07:29:32 +0000</pubDate>
+      <link>https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4+2090000283</link>
       <description><![CDATA[<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https:;">
@@ -22,6 +22,7 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 </style></head><body><p dir="auto">基于上游 Bettbox <code class="notranslate">1.20.4+2026120101</code>（<code class="notranslate">main@84fa28168412</code>）构建。</p>
 <h2 dir="auto">新增</h2>
 <ul dir="auto">
+<li>网络面板新增「流量统计」页（桌面与移动端通用）：支持按「今天 / 本月 / 上月」统计总流量、代理/直连占比与分时/每日趋势，按「主机 / 策略 / 网络接口」三个维度展示请求数、总流量与 <code class="notranslate">↓ 下载 / ↑ 上传</code> 排行（含站点图标、策略国旗徽章与真实出站网卡归类），支持点击下钻查看子域名、策略关联主机与底层网卡明细，并可一键跳转到「最近请求」筛选；数据保留期支持 62 / 90 天以完整覆盖上月</li>
 <li>内置 Tailscale 节点：内核作为独立设备加入 Tailnet，支持浏览器登录或 Auth Key 两种接入方式、设备列表与出口节点；桌面端另有「Tailscale App 共存」开关；设置入口位于「内核配置 → Tailscale」</li>
 <li>合并订阅时可选择自定义覆写脚本，并自动剔除无法解析的节点</li>
 <li>备份与恢复新增「仅订阅」范围，可只备份订阅与节点</li>
@@ -43,6 +44,7 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 </ul>
 <h2 dir="auto">优化</h2>
 <ul dir="auto">
+<li>网络面板体验增强：桌面端任意窗口宽度均保留搜索框并支持按完整策略链/进程路径/出站地址检索，「最近请求」侧栏与主列表同步并显示分组计数，全桌面平台统一展示进程图标，详情页补齐入站类型、嗅探域名、总流量与完整策略链（已结束连接隐藏无意义的 <code class="notranslate">0 B/s</code> 速率），右键菜单新增复制目标、复制详情与关闭连接，移动端连接详情支持实时刷新</li>
 <li>Tailscale 内置节点设置页改为状态面板：连接状态、设备名、IP、在线设备数一目了然，并可刷新</li>
 <li>测速时保持托盘子菜单打开，菜单不再跳动</li>
 <li>macOS 网络切换、睡眠唤醒后自动恢复 TUN、DNS 与系统代理</li>
@@ -57,6 +59,7 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 </ul>
 <h2 dir="auto">修复</h2>
 <ul dir="auto">
+<li>修复内核流量统计对同一连接重复计请求数与重复累加初始字节，以及网络面板的实时速率跳变、空闲连接「最后活跃」每 250 ms 伪造推进、UDP 443 误标为 HTTPS、策略名含 reject 误判拦截、已关闭连接卡在「建立中」、DNS 观测记录被旧记录覆盖且缺少「出站节点」筛选、详情页 <code class="notranslate">TextPainter</code> 未释放等问题</li>
 <li>macOS 静默启动时窗口闪现</li>
 <li>Tailscale 共存时控制面域名返回真实 IP，Rex 等内嵌 tsnet 的应用登录不再无响应</li>
 <li>Tailscale 代理通道所选代理不支持 UDP 时节点启动失败（Rebind IPv4 failed），现改为经 DERP 中继连接</li>
@@ -101,11 +104,11 @@ a { color: #1876d2; } footer { margin-top: 24px; border-top: 1px solid #888; pad
 <li>Windows 跟随上游正式包，打包时关闭 sing-tun 对网卡开启的 IP 转发</li>
 </ul>
 <hr>
-<p dir="auto">构建版本 <code class="notranslate">1.20.4+2090000282</code>，提交 <code class="notranslate">1aabedbf2066</code>，自定义内核 <code class="notranslate">b7915d1f88f4</code>。Windows 与 macOS 安装包未做商业代码签名；Android 使用 Bettbox 自定义版固定 Release 签名。</p>
-<footer><a href="https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4%2B2090000282">查看完整发布页</a></footer></body></html>]]></description>
-      <sparkle:version>2090000282</sparkle:version>
-      <sparkle:shortVersionString>1.20.4+2090000282</sparkle:shortVersionString>
-      <enclosure url="https://github.com/uclort/Bettbox/releases/download/custom-v1.20.4+2090000282/Bettbox-1.20.4-windows-arm64-setup.exe" length="37614076" type="application/octet-stream" sparkle:os="windows" sparkle:dsaSignature="MDwCHDtJdX736Y0WyaraydBSilZ+7CxpqHW9QQhLCMICHEcKARz8HfYbLfqyY5fnlzCeH5qJ+myvhxyMKgg=" />
+<p dir="auto">构建版本 <code class="notranslate">1.20.4+2090000283</code>，提交 <code class="notranslate">aaeba7bb7fd1</code>，自定义内核 <code class="notranslate">b7915d1f88f4</code>。Windows 与 macOS 安装包未做商业代码签名；Android 使用 Bettbox 自定义版固定 Release 签名。</p>
+<footer><a href="https://github.com/uclort/Bettbox/releases/tag/custom-v1.20.4%2B2090000283">查看完整发布页</a></footer></body></html>]]></description>
+      <sparkle:version>2090000283</sparkle:version>
+      <sparkle:shortVersionString>1.20.4+2090000283</sparkle:shortVersionString>
+      <enclosure url="https://github.com/uclort/Bettbox/releases/download/custom-v1.20.4+2090000283/Bettbox-1.20.4-windows-arm64-setup.exe" length="37663685" type="application/octet-stream" sparkle:os="windows" sparkle:dsaSignature="MDsCGxv8d26OW1TesJh9ozJnJyXSVDhrOgIsDaAnDQIcAijbEUt2XW96R/cFUEdQDnqpM+D6vWM4wbnx3A==" />
     </item>
   </channel>
 </rss>
