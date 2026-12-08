@@ -7,14 +7,15 @@ part 'generated/traffic_stats.g.dart';
 
 const defaultTrafficStatsProps = TrafficStatsProps();
 
-const trafficStatsRetentionOptions = [7, 14, 30];
+// BETTBOX-CUSTOM: 扩展保留天数选项至 62/90 天以完整覆盖“本月 + 上月”，新安装默认开启流量统计。
+const trafficStatsRetentionOptions = [7, 14, 30, 62, 90];
 
 @freezed
 abstract class TrafficStatsProps with _$TrafficStatsProps {
   const factory TrafficStatsProps({
-    @Default(false) bool enable,
+    @Default(true) bool enable,
     @Default(true) bool detail,
-    @Default(7) int retentionDays,
+    @Default(62) int retentionDays,
     @Default(true) bool siteIcon,
   }) = _TrafficStatsProps;
 
@@ -64,6 +65,7 @@ abstract class TrafficStatsPoint with _$TrafficStatsPoint {
     @Default('') String label,
     @Default(0) int up,
     @Default(0) int down,
+    @Default(0) int hits,
   }) = _TrafficStatsPoint;
 
   factory TrafficStatsPoint.fromJson(Map<String, Object?> json) =>
@@ -77,12 +79,15 @@ abstract class TrafficStatsResult with _$TrafficStatsResult {
     @Default(0) int down,
     @JsonKey(name: 'proxy-up') @Default(0) int proxyUp,
     @JsonKey(name: 'proxy-down') @Default(0) int proxyDown,
+    // BETTBOX-CUSTOM: 补充总请求数与网络接口维度排行。
+    @Default(0) int hits,
     @Default([]) List<TrafficStatsPoint> series,
     @Default([]) List<TrafficStatsItem> hosts,
     @Default([]) List<TrafficStatsItem> processes,
     @Default([]) List<TrafficStatsItem> nodes,
     @Default([]) List<TrafficStatsItem> profiles,
     @Default([]) List<TrafficStatsItem> rules,
+    @Default([]) List<TrafficStatsItem> interfaces,
     @JsonKey(name: 'rule-hits') @Default(0) int ruleHits,
     @Default('') String since,
   }) = _TrafficStatsResult;

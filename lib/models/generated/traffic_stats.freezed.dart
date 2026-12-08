@@ -218,7 +218,7 @@ return $default(_that.enable,_that.detail,_that.retentionDays,_that.siteIcon);ca
 @JsonSerializable()
 
 class _TrafficStatsProps implements TrafficStatsProps {
-  const _TrafficStatsProps({this.enable = false, this.detail = true, this.retentionDays = 7, this.siteIcon = true});
+  const _TrafficStatsProps({this.enable = true, this.detail = true, this.retentionDays = 62, this.siteIcon = true});
   factory _TrafficStatsProps.fromJson(Map<String, dynamic> json) => _$TrafficStatsPropsFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -865,7 +865,7 @@ as List<TrafficStatsItem>,
 /// @nodoc
 mixin _$TrafficStatsPoint {
 
- String get label; int get up; int get down;
+ String get label; int get up; int get down; int get hits;
 /// Create a copy of TrafficStatsPoint
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -879,20 +879,20 @@ $TrafficStatsPointCopyWith<TrafficStatsPoint> get copyWith => _$TrafficStatsPoin
 @override
 bool operator ==(Object other) {
   final _this = this as TrafficStatsPoint;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrafficStatsPoint&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.up, _this.up) || other.up == _this.up)&&(identical(other.down, _this.down) || other.down == _this.down));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrafficStatsPoint&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.up, _this.up) || other.up == _this.up)&&(identical(other.down, _this.down) || other.down == _this.down)&&(identical(other.hits, _this.hits) || other.hits == _this.hits));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TrafficStatsPoint;
-  return Object.hash(runtimeType,_this.label,_this.up,_this.down);
+  return Object.hash(runtimeType,_this.label,_this.up,_this.down,_this.hits);
 }
 
 @override
 String toString() {
   final _this = this as TrafficStatsPoint;
-  return 'TrafficStatsPoint(label: ${_this.label}, up: ${_this.up}, down: ${_this.down})';
+  return 'TrafficStatsPoint(label: ${_this.label}, up: ${_this.up}, down: ${_this.down}, hits: ${_this.hits})';
 }
 
 
@@ -903,7 +903,7 @@ abstract mixin class $TrafficStatsPointCopyWith<$Res>  {
   factory $TrafficStatsPointCopyWith(TrafficStatsPoint value, $Res Function(TrafficStatsPoint) _then) = _$TrafficStatsPointCopyWithImpl;
 @useResult
 $Res call({
- String label, int up, int down
+ String label, int up, int down, int hits
 });
 
 
@@ -920,11 +920,12 @@ class _$TrafficStatsPointCopyWithImpl<$Res>
 
 /// Create a copy of TrafficStatsPoint
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? label = null,Object? up = null,Object? down = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? label = null,Object? up = null,Object? down = null,Object? hits = null,}) {
   return _then(TrafficStatsPoint(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,up: null == up ? _self.up : up // ignore: cast_nullable_to_non_nullable
 as int,down: null == down ? _self.down : down // ignore: cast_nullable_to_non_nullable
+as int,hits: null == hits ? _self.hits : hits // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -1010,10 +1011,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String label,  int up,  int down)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String label,  int up,  int down,  int hits)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TrafficStatsPoint() when $default != null:
-return $default(_that.label,_that.up,_that.down);case _:
+return $default(_that.label,_that.up,_that.down,_that.hits);case _:
   return orElse();
 
 }
@@ -1031,10 +1032,10 @@ return $default(_that.label,_that.up,_that.down);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String label,  int up,  int down)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String label,  int up,  int down,  int hits)  $default,) {final _that = this;
 switch (_that) {
 case _TrafficStatsPoint():
-return $default(_that.label,_that.up,_that.down);case _:
+return $default(_that.label,_that.up,_that.down,_that.hits);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1051,10 +1052,10 @@ return $default(_that.label,_that.up,_that.down);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String label,  int up,  int down)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String label,  int up,  int down,  int hits)?  $default,) {final _that = this;
 switch (_that) {
 case _TrafficStatsPoint() when $default != null:
-return $default(_that.label,_that.up,_that.down);case _:
+return $default(_that.label,_that.up,_that.down,_that.hits);case _:
   return null;
 
 }
@@ -1066,12 +1067,13 @@ return $default(_that.label,_that.up,_that.down);case _:
 @JsonSerializable()
 
 class _TrafficStatsPoint implements TrafficStatsPoint {
-  const _TrafficStatsPoint({this.label = '', this.up = 0, this.down = 0});
+  const _TrafficStatsPoint({this.label = '', this.up = 0, this.down = 0, this.hits = 0});
   factory _TrafficStatsPoint.fromJson(Map<String, dynamic> json) => _$TrafficStatsPointFromJson(json);
 
 @override@JsonKey() final  String label;
 @override@JsonKey() final  int up;
 @override@JsonKey() final  int down;
+@override@JsonKey() final  int hits;
 
 /// Create a copy of TrafficStatsPoint
 /// with the given fields replaced by the non-null parameter values.
@@ -1086,18 +1088,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrafficStatsPoint&&(identical(other.label, label) || other.label == label)&&(identical(other.up, up) || other.up == up)&&(identical(other.down, down) || other.down == down));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrafficStatsPoint&&(identical(other.label, label) || other.label == label)&&(identical(other.up, up) || other.up == up)&&(identical(other.down, down) || other.down == down)&&(identical(other.hits, hits) || other.hits == hits));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,label,up,down);
+    return Object.hash(runtimeType,label,up,down,hits);
 }
 
 @override
 String toString() {
-    return 'TrafficStatsPoint(label: $label, up: $up, down: $down)';
+    return 'TrafficStatsPoint(label: $label, up: $up, down: $down, hits: $hits)';
 }
 
 
@@ -1108,7 +1110,7 @@ abstract mixin class _$TrafficStatsPointCopyWith<$Res> implements $TrafficStatsP
   factory _$TrafficStatsPointCopyWith(_TrafficStatsPoint value, $Res Function(_TrafficStatsPoint) _then) = __$TrafficStatsPointCopyWithImpl;
 @override @useResult
 $Res call({
- String label, int up, int down
+ String label, int up, int down, int hits
 });
 
 
@@ -1125,11 +1127,12 @@ class __$TrafficStatsPointCopyWithImpl<$Res>
 
 /// Create a copy of TrafficStatsPoint
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? label = null,Object? up = null,Object? down = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? label = null,Object? up = null,Object? down = null,Object? hits = null,}) {
   return _then(_TrafficStatsPoint(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,up: null == up ? _self.up : up // ignore: cast_nullable_to_non_nullable
 as int,down: null == down ? _self.down : down // ignore: cast_nullable_to_non_nullable
+as int,hits: null == hits ? _self.hits : hits // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -1141,7 +1144,7 @@ as int,
 /// @nodoc
 mixin _$TrafficStatsResult {
 
- int get up; int get down;@JsonKey(name: 'proxy-up') int get proxyUp;@JsonKey(name: 'proxy-down') int get proxyDown; List<TrafficStatsPoint> get series; List<TrafficStatsItem> get hosts; List<TrafficStatsItem> get processes; List<TrafficStatsItem> get nodes; List<TrafficStatsItem> get profiles; List<TrafficStatsItem> get rules;@JsonKey(name: 'rule-hits') int get ruleHits; String get since;
+ int get up; int get down;@JsonKey(name: 'proxy-up') int get proxyUp;@JsonKey(name: 'proxy-down') int get proxyDown; int get hits; List<TrafficStatsPoint> get series; List<TrafficStatsItem> get hosts; List<TrafficStatsItem> get processes; List<TrafficStatsItem> get nodes; List<TrafficStatsItem> get profiles; List<TrafficStatsItem> get rules; List<TrafficStatsItem> get interfaces;@JsonKey(name: 'rule-hits') int get ruleHits; String get since;
 /// Create a copy of TrafficStatsResult
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1155,20 +1158,20 @@ $TrafficStatsResultCopyWith<TrafficStatsResult> get copyWith => _$TrafficStatsRe
 @override
 bool operator ==(Object other) {
   final _this = this as TrafficStatsResult;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrafficStatsResult&&(identical(other.up, _this.up) || other.up == _this.up)&&(identical(other.down, _this.down) || other.down == _this.down)&&(identical(other.proxyUp, _this.proxyUp) || other.proxyUp == _this.proxyUp)&&(identical(other.proxyDown, _this.proxyDown) || other.proxyDown == _this.proxyDown)&&const DeepCollectionEquality().equals(other.series, _this.series)&&const DeepCollectionEquality().equals(other.hosts, _this.hosts)&&const DeepCollectionEquality().equals(other.processes, _this.processes)&&const DeepCollectionEquality().equals(other.nodes, _this.nodes)&&const DeepCollectionEquality().equals(other.profiles, _this.profiles)&&const DeepCollectionEquality().equals(other.rules, _this.rules)&&(identical(other.ruleHits, _this.ruleHits) || other.ruleHits == _this.ruleHits)&&(identical(other.since, _this.since) || other.since == _this.since));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrafficStatsResult&&(identical(other.up, _this.up) || other.up == _this.up)&&(identical(other.down, _this.down) || other.down == _this.down)&&(identical(other.proxyUp, _this.proxyUp) || other.proxyUp == _this.proxyUp)&&(identical(other.proxyDown, _this.proxyDown) || other.proxyDown == _this.proxyDown)&&(identical(other.hits, _this.hits) || other.hits == _this.hits)&&const DeepCollectionEquality().equals(other.series, _this.series)&&const DeepCollectionEquality().equals(other.hosts, _this.hosts)&&const DeepCollectionEquality().equals(other.processes, _this.processes)&&const DeepCollectionEquality().equals(other.nodes, _this.nodes)&&const DeepCollectionEquality().equals(other.profiles, _this.profiles)&&const DeepCollectionEquality().equals(other.rules, _this.rules)&&const DeepCollectionEquality().equals(other.interfaces, _this.interfaces)&&(identical(other.ruleHits, _this.ruleHits) || other.ruleHits == _this.ruleHits)&&(identical(other.since, _this.since) || other.since == _this.since));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TrafficStatsResult;
-  return Object.hash(runtimeType,_this.up,_this.down,_this.proxyUp,_this.proxyDown,const DeepCollectionEquality().hash(_this.series),const DeepCollectionEquality().hash(_this.hosts),const DeepCollectionEquality().hash(_this.processes),const DeepCollectionEquality().hash(_this.nodes),const DeepCollectionEquality().hash(_this.profiles),const DeepCollectionEquality().hash(_this.rules),_this.ruleHits,_this.since);
+  return Object.hash(runtimeType,_this.up,_this.down,_this.proxyUp,_this.proxyDown,_this.hits,const DeepCollectionEquality().hash(_this.series),const DeepCollectionEquality().hash(_this.hosts),const DeepCollectionEquality().hash(_this.processes),const DeepCollectionEquality().hash(_this.nodes),const DeepCollectionEquality().hash(_this.profiles),const DeepCollectionEquality().hash(_this.rules),const DeepCollectionEquality().hash(_this.interfaces),_this.ruleHits,_this.since);
 }
 
 @override
 String toString() {
   final _this = this as TrafficStatsResult;
-  return 'TrafficStatsResult(up: ${_this.up}, down: ${_this.down}, proxyUp: ${_this.proxyUp}, proxyDown: ${_this.proxyDown}, series: ${_this.series}, hosts: ${_this.hosts}, processes: ${_this.processes}, nodes: ${_this.nodes}, profiles: ${_this.profiles}, rules: ${_this.rules}, ruleHits: ${_this.ruleHits}, since: ${_this.since})';
+  return 'TrafficStatsResult(up: ${_this.up}, down: ${_this.down}, proxyUp: ${_this.proxyUp}, proxyDown: ${_this.proxyDown}, hits: ${_this.hits}, series: ${_this.series}, hosts: ${_this.hosts}, processes: ${_this.processes}, nodes: ${_this.nodes}, profiles: ${_this.profiles}, rules: ${_this.rules}, interfaces: ${_this.interfaces}, ruleHits: ${_this.ruleHits}, since: ${_this.since})';
 }
 
 
@@ -1179,7 +1182,7 @@ abstract mixin class $TrafficStatsResultCopyWith<$Res>  {
   factory $TrafficStatsResultCopyWith(TrafficStatsResult value, $Res Function(TrafficStatsResult) _then) = _$TrafficStatsResultCopyWithImpl;
 @useResult
 $Res call({
- int up, int down,@JsonKey(name: 'proxy-up') int proxyUp,@JsonKey(name: 'proxy-down') int proxyDown, List<TrafficStatsPoint> series, List<TrafficStatsItem> hosts, List<TrafficStatsItem> processes, List<TrafficStatsItem> nodes, List<TrafficStatsItem> profiles, List<TrafficStatsItem> rules,@JsonKey(name: 'rule-hits') int ruleHits, String since
+ int up, int down,@JsonKey(name: 'proxy-up') int proxyUp,@JsonKey(name: 'proxy-down') int proxyDown, int hits, List<TrafficStatsPoint> series, List<TrafficStatsItem> hosts, List<TrafficStatsItem> processes, List<TrafficStatsItem> nodes, List<TrafficStatsItem> profiles, List<TrafficStatsItem> rules, List<TrafficStatsItem> interfaces,@JsonKey(name: 'rule-hits') int ruleHits, String since
 });
 
 
@@ -1196,18 +1199,20 @@ class _$TrafficStatsResultCopyWithImpl<$Res>
 
 /// Create a copy of TrafficStatsResult
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? up = null,Object? down = null,Object? proxyUp = null,Object? proxyDown = null,Object? series = null,Object? hosts = null,Object? processes = null,Object? nodes = null,Object? profiles = null,Object? rules = null,Object? ruleHits = null,Object? since = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? up = null,Object? down = null,Object? proxyUp = null,Object? proxyDown = null,Object? hits = null,Object? series = null,Object? hosts = null,Object? processes = null,Object? nodes = null,Object? profiles = null,Object? rules = null,Object? interfaces = null,Object? ruleHits = null,Object? since = null,}) {
   return _then(TrafficStatsResult(
 up: null == up ? _self.up : up // ignore: cast_nullable_to_non_nullable
 as int,down: null == down ? _self.down : down // ignore: cast_nullable_to_non_nullable
 as int,proxyUp: null == proxyUp ? _self.proxyUp : proxyUp // ignore: cast_nullable_to_non_nullable
 as int,proxyDown: null == proxyDown ? _self.proxyDown : proxyDown // ignore: cast_nullable_to_non_nullable
+as int,hits: null == hits ? _self.hits : hits // ignore: cast_nullable_to_non_nullable
 as int,series: null == series ? _self.series : series // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsPoint>,hosts: null == hosts ? _self.hosts : hosts // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,processes: null == processes ? _self.processes : processes // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,nodes: null == nodes ? _self.nodes : nodes // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,profiles: null == profiles ? _self.profiles : profiles // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,rules: null == rules ? _self.rules : rules // ignore: cast_nullable_to_non_nullable
+as List<TrafficStatsItem>,interfaces: null == interfaces ? _self.interfaces : interfaces // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,ruleHits: null == ruleHits ? _self.ruleHits : ruleHits // ignore: cast_nullable_to_non_nullable
 as int,since: null == since ? _self.since : since // ignore: cast_nullable_to_non_nullable
 as String,
@@ -1295,10 +1300,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int up,  int down, @JsonKey(name: 'proxy-up')  int proxyUp, @JsonKey(name: 'proxy-down')  int proxyDown,  List<TrafficStatsPoint> series,  List<TrafficStatsItem> hosts,  List<TrafficStatsItem> processes,  List<TrafficStatsItem> nodes,  List<TrafficStatsItem> profiles,  List<TrafficStatsItem> rules, @JsonKey(name: 'rule-hits')  int ruleHits,  String since)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int up,  int down, @JsonKey(name: 'proxy-up')  int proxyUp, @JsonKey(name: 'proxy-down')  int proxyDown,  int hits,  List<TrafficStatsPoint> series,  List<TrafficStatsItem> hosts,  List<TrafficStatsItem> processes,  List<TrafficStatsItem> nodes,  List<TrafficStatsItem> profiles,  List<TrafficStatsItem> rules,  List<TrafficStatsItem> interfaces, @JsonKey(name: 'rule-hits')  int ruleHits,  String since)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TrafficStatsResult() when $default != null:
-return $default(_that.up,_that.down,_that.proxyUp,_that.proxyDown,_that.series,_that.hosts,_that.processes,_that.nodes,_that.profiles,_that.rules,_that.ruleHits,_that.since);case _:
+return $default(_that.up,_that.down,_that.proxyUp,_that.proxyDown,_that.hits,_that.series,_that.hosts,_that.processes,_that.nodes,_that.profiles,_that.rules,_that.interfaces,_that.ruleHits,_that.since);case _:
   return orElse();
 
 }
@@ -1316,10 +1321,10 @@ return $default(_that.up,_that.down,_that.proxyUp,_that.proxyDown,_that.series,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int up,  int down, @JsonKey(name: 'proxy-up')  int proxyUp, @JsonKey(name: 'proxy-down')  int proxyDown,  List<TrafficStatsPoint> series,  List<TrafficStatsItem> hosts,  List<TrafficStatsItem> processes,  List<TrafficStatsItem> nodes,  List<TrafficStatsItem> profiles,  List<TrafficStatsItem> rules, @JsonKey(name: 'rule-hits')  int ruleHits,  String since)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int up,  int down, @JsonKey(name: 'proxy-up')  int proxyUp, @JsonKey(name: 'proxy-down')  int proxyDown,  int hits,  List<TrafficStatsPoint> series,  List<TrafficStatsItem> hosts,  List<TrafficStatsItem> processes,  List<TrafficStatsItem> nodes,  List<TrafficStatsItem> profiles,  List<TrafficStatsItem> rules,  List<TrafficStatsItem> interfaces, @JsonKey(name: 'rule-hits')  int ruleHits,  String since)  $default,) {final _that = this;
 switch (_that) {
 case _TrafficStatsResult():
-return $default(_that.up,_that.down,_that.proxyUp,_that.proxyDown,_that.series,_that.hosts,_that.processes,_that.nodes,_that.profiles,_that.rules,_that.ruleHits,_that.since);case _:
+return $default(_that.up,_that.down,_that.proxyUp,_that.proxyDown,_that.hits,_that.series,_that.hosts,_that.processes,_that.nodes,_that.profiles,_that.rules,_that.interfaces,_that.ruleHits,_that.since);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1336,10 +1341,10 @@ return $default(_that.up,_that.down,_that.proxyUp,_that.proxyDown,_that.series,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int up,  int down, @JsonKey(name: 'proxy-up')  int proxyUp, @JsonKey(name: 'proxy-down')  int proxyDown,  List<TrafficStatsPoint> series,  List<TrafficStatsItem> hosts,  List<TrafficStatsItem> processes,  List<TrafficStatsItem> nodes,  List<TrafficStatsItem> profiles,  List<TrafficStatsItem> rules, @JsonKey(name: 'rule-hits')  int ruleHits,  String since)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int up,  int down, @JsonKey(name: 'proxy-up')  int proxyUp, @JsonKey(name: 'proxy-down')  int proxyDown,  int hits,  List<TrafficStatsPoint> series,  List<TrafficStatsItem> hosts,  List<TrafficStatsItem> processes,  List<TrafficStatsItem> nodes,  List<TrafficStatsItem> profiles,  List<TrafficStatsItem> rules,  List<TrafficStatsItem> interfaces, @JsonKey(name: 'rule-hits')  int ruleHits,  String since)?  $default,) {final _that = this;
 switch (_that) {
 case _TrafficStatsResult() when $default != null:
-return $default(_that.up,_that.down,_that.proxyUp,_that.proxyDown,_that.series,_that.hosts,_that.processes,_that.nodes,_that.profiles,_that.rules,_that.ruleHits,_that.since);case _:
+return $default(_that.up,_that.down,_that.proxyUp,_that.proxyDown,_that.hits,_that.series,_that.hosts,_that.processes,_that.nodes,_that.profiles,_that.rules,_that.interfaces,_that.ruleHits,_that.since);case _:
   return null;
 
 }
@@ -1351,13 +1356,14 @@ return $default(_that.up,_that.down,_that.proxyUp,_that.proxyDown,_that.series,_
 @JsonSerializable()
 
 class _TrafficStatsResult implements TrafficStatsResult {
-  const _TrafficStatsResult({this.up = 0, this.down = 0, @JsonKey(name: 'proxy-up') this.proxyUp = 0, @JsonKey(name: 'proxy-down') this.proxyDown = 0,  List<TrafficStatsPoint> series = const [],  List<TrafficStatsItem> hosts = const [],  List<TrafficStatsItem> processes = const [],  List<TrafficStatsItem> nodes = const [],  List<TrafficStatsItem> profiles = const [],  List<TrafficStatsItem> rules = const [], @JsonKey(name: 'rule-hits') this.ruleHits = 0, this.since = ''}): _series = series,_hosts = hosts,_processes = processes,_nodes = nodes,_profiles = profiles,_rules = rules;
+  const _TrafficStatsResult({this.up = 0, this.down = 0, @JsonKey(name: 'proxy-up') this.proxyUp = 0, @JsonKey(name: 'proxy-down') this.proxyDown = 0, this.hits = 0,  List<TrafficStatsPoint> series = const [],  List<TrafficStatsItem> hosts = const [],  List<TrafficStatsItem> processes = const [],  List<TrafficStatsItem> nodes = const [],  List<TrafficStatsItem> profiles = const [],  List<TrafficStatsItem> rules = const [],  List<TrafficStatsItem> interfaces = const [], @JsonKey(name: 'rule-hits') this.ruleHits = 0, this.since = ''}): _series = series,_hosts = hosts,_processes = processes,_nodes = nodes,_profiles = profiles,_rules = rules,_interfaces = interfaces;
   factory _TrafficStatsResult.fromJson(Map<String, dynamic> json) => _$TrafficStatsResultFromJson(json);
 
 @override@JsonKey() final  int up;
 @override@JsonKey() final  int down;
 @override@JsonKey(name: 'proxy-up') final  int proxyUp;
 @override@JsonKey(name: 'proxy-down') final  int proxyDown;
+@override@JsonKey() final  int hits;
  final  List<TrafficStatsPoint> _series;
 @override@JsonKey() List<TrafficStatsPoint> get series {
   if (_series is EqualUnmodifiableListView) return _series;
@@ -1400,6 +1406,13 @@ class _TrafficStatsResult implements TrafficStatsResult {
   return EqualUnmodifiableListView(_rules);
 }
 
+ final  List<TrafficStatsItem> _interfaces;
+@override@JsonKey() List<TrafficStatsItem> get interfaces {
+  if (_interfaces is EqualUnmodifiableListView) return _interfaces;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_interfaces);
+}
+
 @override@JsonKey(name: 'rule-hits') final  int ruleHits;
 @override@JsonKey() final  String since;
 
@@ -1416,18 +1429,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrafficStatsResult&&(identical(other.up, up) || other.up == up)&&(identical(other.down, down) || other.down == down)&&(identical(other.proxyUp, proxyUp) || other.proxyUp == proxyUp)&&(identical(other.proxyDown, proxyDown) || other.proxyDown == proxyDown)&&const DeepCollectionEquality().equals(other.series, _series)&&const DeepCollectionEquality().equals(other.hosts, _hosts)&&const DeepCollectionEquality().equals(other.processes, _processes)&&const DeepCollectionEquality().equals(other.nodes, _nodes)&&const DeepCollectionEquality().equals(other.profiles, _profiles)&&const DeepCollectionEquality().equals(other.rules, _rules)&&(identical(other.ruleHits, ruleHits) || other.ruleHits == ruleHits)&&(identical(other.since, since) || other.since == since));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrafficStatsResult&&(identical(other.up, up) || other.up == up)&&(identical(other.down, down) || other.down == down)&&(identical(other.proxyUp, proxyUp) || other.proxyUp == proxyUp)&&(identical(other.proxyDown, proxyDown) || other.proxyDown == proxyDown)&&(identical(other.hits, hits) || other.hits == hits)&&const DeepCollectionEquality().equals(other.series, _series)&&const DeepCollectionEquality().equals(other.hosts, _hosts)&&const DeepCollectionEquality().equals(other.processes, _processes)&&const DeepCollectionEquality().equals(other.nodes, _nodes)&&const DeepCollectionEquality().equals(other.profiles, _profiles)&&const DeepCollectionEquality().equals(other.rules, _rules)&&const DeepCollectionEquality().equals(other.interfaces, _interfaces)&&(identical(other.ruleHits, ruleHits) || other.ruleHits == ruleHits)&&(identical(other.since, since) || other.since == since));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,up,down,proxyUp,proxyDown,const DeepCollectionEquality().hash(_series),const DeepCollectionEquality().hash(_hosts),const DeepCollectionEquality().hash(_processes),const DeepCollectionEquality().hash(_nodes),const DeepCollectionEquality().hash(_profiles),const DeepCollectionEquality().hash(_rules),ruleHits,since);
+    return Object.hash(runtimeType,up,down,proxyUp,proxyDown,hits,const DeepCollectionEquality().hash(_series),const DeepCollectionEquality().hash(_hosts),const DeepCollectionEquality().hash(_processes),const DeepCollectionEquality().hash(_nodes),const DeepCollectionEquality().hash(_profiles),const DeepCollectionEquality().hash(_rules),const DeepCollectionEquality().hash(_interfaces),ruleHits,since);
 }
 
 @override
 String toString() {
-    return 'TrafficStatsResult(up: $up, down: $down, proxyUp: $proxyUp, proxyDown: $proxyDown, series: $series, hosts: $hosts, processes: $processes, nodes: $nodes, profiles: $profiles, rules: $rules, ruleHits: $ruleHits, since: $since)';
+    return 'TrafficStatsResult(up: $up, down: $down, proxyUp: $proxyUp, proxyDown: $proxyDown, hits: $hits, series: $series, hosts: $hosts, processes: $processes, nodes: $nodes, profiles: $profiles, rules: $rules, interfaces: $interfaces, ruleHits: $ruleHits, since: $since)';
 }
 
 
@@ -1438,7 +1451,7 @@ abstract mixin class _$TrafficStatsResultCopyWith<$Res> implements $TrafficStats
   factory _$TrafficStatsResultCopyWith(_TrafficStatsResult value, $Res Function(_TrafficStatsResult) _then) = __$TrafficStatsResultCopyWithImpl;
 @override @useResult
 $Res call({
- int up, int down,@JsonKey(name: 'proxy-up') int proxyUp,@JsonKey(name: 'proxy-down') int proxyDown, List<TrafficStatsPoint> series, List<TrafficStatsItem> hosts, List<TrafficStatsItem> processes, List<TrafficStatsItem> nodes, List<TrafficStatsItem> profiles, List<TrafficStatsItem> rules,@JsonKey(name: 'rule-hits') int ruleHits, String since
+ int up, int down,@JsonKey(name: 'proxy-up') int proxyUp,@JsonKey(name: 'proxy-down') int proxyDown, int hits, List<TrafficStatsPoint> series, List<TrafficStatsItem> hosts, List<TrafficStatsItem> processes, List<TrafficStatsItem> nodes, List<TrafficStatsItem> profiles, List<TrafficStatsItem> rules, List<TrafficStatsItem> interfaces,@JsonKey(name: 'rule-hits') int ruleHits, String since
 });
 
 
@@ -1455,18 +1468,20 @@ class __$TrafficStatsResultCopyWithImpl<$Res>
 
 /// Create a copy of TrafficStatsResult
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? up = null,Object? down = null,Object? proxyUp = null,Object? proxyDown = null,Object? series = null,Object? hosts = null,Object? processes = null,Object? nodes = null,Object? profiles = null,Object? rules = null,Object? ruleHits = null,Object? since = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? up = null,Object? down = null,Object? proxyUp = null,Object? proxyDown = null,Object? hits = null,Object? series = null,Object? hosts = null,Object? processes = null,Object? nodes = null,Object? profiles = null,Object? rules = null,Object? interfaces = null,Object? ruleHits = null,Object? since = null,}) {
   return _then(_TrafficStatsResult(
 up: null == up ? _self.up : up // ignore: cast_nullable_to_non_nullable
 as int,down: null == down ? _self.down : down // ignore: cast_nullable_to_non_nullable
 as int,proxyUp: null == proxyUp ? _self.proxyUp : proxyUp // ignore: cast_nullable_to_non_nullable
 as int,proxyDown: null == proxyDown ? _self.proxyDown : proxyDown // ignore: cast_nullable_to_non_nullable
+as int,hits: null == hits ? _self.hits : hits // ignore: cast_nullable_to_non_nullable
 as int,series: null == series ? _self._series : series // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsPoint>,hosts: null == hosts ? _self._hosts : hosts // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,processes: null == processes ? _self._processes : processes // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,nodes: null == nodes ? _self._nodes : nodes // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,profiles: null == profiles ? _self._profiles : profiles // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,rules: null == rules ? _self._rules : rules // ignore: cast_nullable_to_non_nullable
+as List<TrafficStatsItem>,interfaces: null == interfaces ? _self._interfaces : interfaces // ignore: cast_nullable_to_non_nullable
 as List<TrafficStatsItem>,ruleHits: null == ruleHits ? _self.ruleHits : ruleHits // ignore: cast_nullable_to_non_nullable
 as int,since: null == since ? _self.since : since // ignore: cast_nullable_to_non_nullable
 as String,

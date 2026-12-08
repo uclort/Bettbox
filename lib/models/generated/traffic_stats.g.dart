@@ -8,9 +8,9 @@ part of '../traffic_stats.dart';
 
 _TrafficStatsProps _$TrafficStatsPropsFromJson(Map<String, dynamic> json) =>
     _TrafficStatsProps(
-      enable: json['enable'] as bool? ?? false,
+      enable: json['enable'] as bool? ?? true,
       detail: json['detail'] as bool? ?? true,
-      retentionDays: (json['retentionDays'] as num?)?.toInt() ?? 7,
+      retentionDays: (json['retentionDays'] as num?)?.toInt() ?? 62,
       siteIcon: json['siteIcon'] as bool? ?? true,
     );
 
@@ -68,6 +68,7 @@ _TrafficStatsPoint _$TrafficStatsPointFromJson(Map<String, dynamic> json) =>
       label: json['label'] as String? ?? '',
       up: (json['up'] as num?)?.toInt() ?? 0,
       down: (json['down'] as num?)?.toInt() ?? 0,
+      hits: (json['hits'] as num?)?.toInt() ?? 0,
     );
 
 Map<String, dynamic> _$TrafficStatsPointToJson(_TrafficStatsPoint instance) =>
@@ -75,6 +76,7 @@ Map<String, dynamic> _$TrafficStatsPointToJson(_TrafficStatsPoint instance) =>
       'label': instance.label,
       'up': instance.up,
       'down': instance.down,
+      'hits': instance.hits,
     };
 
 _TrafficStatsResult _$TrafficStatsResultFromJson(Map<String, dynamic> json) =>
@@ -83,6 +85,7 @@ _TrafficStatsResult _$TrafficStatsResultFromJson(Map<String, dynamic> json) =>
       down: (json['down'] as num?)?.toInt() ?? 0,
       proxyUp: (json['proxy-up'] as num?)?.toInt() ?? 0,
       proxyDown: (json['proxy-down'] as num?)?.toInt() ?? 0,
+      hits: (json['hits'] as num?)?.toInt() ?? 0,
       series:
           (json['series'] as List<dynamic>?)
               ?.map(
@@ -115,6 +118,11 @@ _TrafficStatsResult _$TrafficStatsResultFromJson(Map<String, dynamic> json) =>
               ?.map((e) => TrafficStatsItem.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
+      interfaces:
+          (json['interfaces'] as List<dynamic>?)
+              ?.map((e) => TrafficStatsItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
       ruleHits: (json['rule-hits'] as num?)?.toInt() ?? 0,
       since: json['since'] as String? ?? '',
     );
@@ -125,12 +133,14 @@ Map<String, dynamic> _$TrafficStatsResultToJson(_TrafficStatsResult instance) =>
       'down': instance.down,
       'proxy-up': instance.proxyUp,
       'proxy-down': instance.proxyDown,
+      'hits': instance.hits,
       'series': instance.series,
       'hosts': instance.hosts,
       'processes': instance.processes,
       'nodes': instance.nodes,
       'profiles': instance.profiles,
       'rules': instance.rules,
+      'interfaces': instance.interfaces,
       'rule-hits': instance.ruleHits,
       'since': instance.since,
     };

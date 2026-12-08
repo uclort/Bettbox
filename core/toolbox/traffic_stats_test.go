@@ -539,3 +539,124 @@ func TestTrafficStatsEnableCountsOnlyNewTraffic(t *testing.T) {
 		t.Fatalf("re-enabling should neither recount nor count the paused period: %+v", day)
 	}
 }
+
+// BETTBOX-CUSTOM: 校验 Join/sample/Leave 生命周期请求不重复计数、三个维度统计及网络接口识别。
+func TestTrafficStatsHitsInterfacesAndDrillDown(t *testing.T) {
+	prevByAddr := resolveInterfaceByAddr
+	prevDefault := resolveDefaultInterface
+	resolveInterfaceByAddr = func(addr netip.Addr) string {
+		switch addr.String() {
+		case "192.168.1.10":
+			return "en0"
+		case "10.0.0.8":
+			return "en5"
+		case "10.88.1.2":
+			return "rmnet_data0"
+		default:
+			return ""
+		}
+	}
+	resolveDefaultInterface = func(netip.Addr) string { return "en0" }
+	t.Cleanup(func() {
+		resolveInterfaceByAddr = prevByAddr
+		resolveDefaultInterface = prevDefault
+	})
+
+	collector := newTestTrafficCollector(t, 0)
+	options := enabledTrafficOptions(0)
+	options.RetentionDays = 90
+	collector.configure(options, "Main")
+
+	useTrafficNow(t, time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC))
+	conn1 := newTrafficInfo("iosapps.itunes.apple.com", "AppStore", []string{"DIRECT"}, true, 128, 0)
+	conn1.OutboundLocalAddress = "192.168.1.10:51234"
+	// Join (closed=false) 带初始字节，后续再增长并 Leave (closed=true)，只能记 1 次请求、字节不重复计算
+	collector.observe("conn-1", conn1, false)
+	conn1.UploadTotal.Store(256)
+	conn1.DownloadTotal.Store(1000)
+	collector.observe("conn-1", conn1, false)
+	conn1.DownloadTotal.Store(1500)
+	collector.observe("conn-1", conn1, true)
+
+	conn2 := newTrafficInfo("api.apple.com", "AppStore", []string{"🇯🇵 日本 01", "Proxy"}, false, 200, 800)
+	conn2.OutboundLocalAddress = "10.88.1.2:44321"
+	collector.observe("conn-2", conn2, true)
+
+	useTrafficNow(t, time.Date(2026, 12, 8, 14, 0, 0, 0, time.UTC))
+	conn3 := newTrafficInfo("wenjian.de", "Telegram", []string{"🇯🇵 日本 01", "Proxy"}, false, 50, 500)
+	conn3.OutboundLocalAddress = "10.0.0.8:55555"
+	collector.observe("conn-3", conn3, true)
+
+	rejected := newTrafficInfo("ads.example.com", "Safari", []string{"REJECT"}, false, 0, 0)
+	collector.observe("conn-reject", rejected, true)
+
+	collector.flush()
+
+	// 上月（11月）查询：保留 90 天内不应被清理
+	nov := collector.query(TrafficStatsQuery{Start: "2026-11-01", End: "2026-11-30"})
+	if nov.Hits != 2 || nov.Up != 456 || nov.Down != 2300 {
+		t.Fatalf("unexpected nov totals: %+v", nov)
+	}
+	if len(nov.Hosts) != 1 || nov.Hosts[0].Name != "apple.com" || nov.Hosts[0].Hits != 2 {
+		t.Fatalf("unexpected nov hosts: %+v", nov.Hosts)
+	}
+	if len(nov.Interfaces) != 2 || nov.Interfaces[0].Name != TrafficInterfaceWifiEthernet || nov.Interfaces[0].Hits != 1 {
+		t.Fatalf("unexpected nov interfaces: %+v", nov.Interfaces)
+	}
+	if nov.Interfaces[1].Name != TrafficInterfaceCellular || nov.Interfaces[1].Hits != 1 {
+		t.Fatalf("unexpected cellular interface: %+v", nov.Interfaces[1])
+	}
+
+	// 全量跨月下钻：策略维度
+	policyDetail := collector.query(TrafficStatsQuery{
+		Start:     "2026-11-01",
+		End:       "2026-12-31",
+		Dimension: "policy",
+		Target:    "🇯🇵 日本 01",
+	})
+	if policyDetail.Hits != 2 || policyDetail.Up != 250 || policyDetail.Down != 1300 {
+		t.Fatalf("unexpected policy detail: %+v", policyDetail)
+	}
+	if len(policyDetail.Nodes) != 1 || len(policyDetail.Nodes[0].Subs) != 2 {
+		t.Fatalf("expected top hosts under policy: %+v", policyDetail.Nodes)
+	}
+
+	// 接口下钻：Wi-Fi / Ethernet 应能看到 en0 和 en5 各自明细，且 REJECT 未污染接口
+	ifaceDetail := collector.query(TrafficStatsQuery{
+		Start:     "2026-11-01",
+		End:       "2026-12-31",
+		Dimension: "interface",
+		Target:    TrafficInterfaceWifiEthernet,
+	})
+	if ifaceDetail.Hits != 2 || len(ifaceDetail.Interfaces) != 1 || len(ifaceDetail.Interfaces[0].Subs) != 2 {
+		t.Fatalf("unexpected interface detail: %+v", ifaceDetail)
+	}
+	if ifaceDetail.Interfaces[0].Subs[0].Name != "en0" || ifaceDetail.Interfaces[0].Subs[0].Hits != 1 {
+		t.Fatalf("unexpected first raw interface: %+v", ifaceDetail.Interfaces[0].Subs)
+	}
+}
+
+func TestTrafficInterfaceClassification(t *testing.T) {
+	cases := map[string]string{
+		"en0":         TrafficInterfaceWifiEthernet,
+		"en5":         TrafficInterfaceWifiEthernet,
+		"wlan0":       TrafficInterfaceWifiEthernet,
+		"eth0":        TrafficInterfaceWifiEthernet,
+		"以太网":         TrafficInterfaceWifiEthernet,
+		"Wi-Fi":       TrafficInterfaceWifiEthernet,
+		"rmnet_data0": TrafficInterfaceCellular,
+		"pdp_ip0":     TrafficInterfaceCellular,
+		"ccmni0":      TrafficInterfaceCellular,
+		"utun4":       TrafficInterfaceVPN,
+		"wg0":         TrafficInterfaceVPN,
+		"tailscale0":  TrafficInterfaceVPN,
+		"lo0":         TrafficInterfaceLoopback,
+		"custom0":     TrafficInterfaceOther,
+	}
+	for raw, want := range cases {
+		got, sub := classifyTrafficInterface(raw)
+		if got != want || sub != raw {
+			t.Errorf("classifyTrafficInterface(%q) = (%q, %q), want (%q, %q)", raw, got, sub, want, raw)
+		}
+	}
+}

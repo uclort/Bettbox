@@ -25,11 +25,12 @@ extension _NetworkMonitorRuleGenerator on _NetworkMonitorViewState {
       Rect.fromLTWH(details.globalPosition.dx, details.globalPosition.dy, 1, 1),
       Offset.zero & overlay.size,
     );
+    final isActive = _connections.any((value) => value.id == item.id);
     final action = await showMenu<String>(
       context: context,
       position: position,
-      items: const [
-        PopupMenuItem(
+      items: [
+        const PopupMenuItem(
           value: 'generateRule',
           child: Row(
             children: [
@@ -39,10 +40,63 @@ extension _NetworkMonitorRuleGenerator on _NetworkMonitorViewState {
             ],
           ),
         ),
+        const PopupMenuItem(
+          value: 'copyTarget',
+          child: Row(
+            children: [
+              Icon(Icons.link_rounded, size: 18),
+              SizedBox(width: 8),
+              Text('复制目标地址'),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'copyDetail',
+          child: Row(
+            children: [
+              Icon(Icons.copy_outlined, size: 18),
+              SizedBox(width: 8),
+              Text('复制连接详情'),
+            ],
+          ),
+        ),
+        if (isActive)
+          const PopupMenuItem(
+            value: 'closeConnection',
+            child: Row(
+              children: [
+                Icon(Icons.block, size: 18),
+                SizedBox(width: 8),
+                Text('关闭连接'),
+              ],
+            ),
+          ),
       ],
     );
-    if (action != 'generateRule' || !context.mounted) return;
-    await _showRuleDialog(context, item);
+    if (action == null || !context.mounted) return;
+    switch (action) {
+      case 'generateRule':
+        await _showRuleDialog(context, item);
+      case 'copyTarget':
+        final target = monitorAddress(item);
+        if (target.isNotEmpty) {
+          await Clipboard.setData(ClipboardData(text: target));
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('已复制 $target')),
+            );
+          }
+        }
+      case 'copyDetail':
+        final status = monitorTrackerStatus(
+          item,
+          _connections.map((value) => value.id).toSet(),
+          _closedIds,
+        );
+        await _copyDetail(context, item, _monitorStatusLabel(status));
+      case 'closeConnection':
+        await _invoke('closeConnection', item.id);
+    }
   }
 
   Future<void> _showRuleDialog(BuildContext context, TrackerInfo item) async {

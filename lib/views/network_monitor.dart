@@ -10,6 +10,7 @@ import 'package:bett_box/models/models.dart';
 import 'package:bett_box/providers/providers.dart';
 import 'package:bett_box/state.dart';
 import 'package:bett_box/views/connection/item.dart';
+import 'package:bett_box/widgets/site_icon.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,7 @@ import 'network_monitor_data.dart';
 part 'network_monitor_detail.dart';
 part 'network_monitor_mobile.dart';
 part 'network_monitor_rule.dart';
+part 'network_monitor_traffic.dart';
 
 const _monitorSubStoreUrlsKey = 'network_monitor_sub_store_urls';
 const _monitorSubStoreApiKeysKey = 'network_monitor_sub_store_api_keys';
@@ -389,6 +391,31 @@ class _NetworkMonitorHostState extends ConsumerState<NetworkMonitorHost> {
         return _replaceMonitorSubStoreRules(normalizeMonitorMap(arguments));
       case 'flushDnsCache':
         return await clashCore.flushDnsCache() && await clashCore.flushFakeIP();
+      // BETTBOX-CUSTOM: 为桌面独立网络面板暴露流量统计查询、清空与配置接口。
+      case 'trafficStats':
+        final query = normalizeMonitorMap(arguments ?? const {});
+        final result = await clashCore.getTrafficStats(
+          start: query['start']?.toString() ?? '',
+          end: query['end']?.toString() ?? '',
+          top: (query['top'] as num?)?.toInt() ?? 100,
+          host: query['host']?.toString() ?? '',
+          dimension: query['dimension']?.toString() ?? '',
+          target: query['target']?.toString() ?? '',
+        );
+        return result.toJson();
+      case 'clearTrafficStats':
+        await clashCore.clearTrafficStats();
+        return true;
+      case 'trafficStatsConfig':
+        return ref.read(trafficStatsSettingProvider).toJson();
+      case 'updateTrafficStatsConfig':
+        final next = TrafficStatsProps.fromJson(
+          normalizeMonitorMap(arguments ?? const {}),
+        );
+        ref
+            .read(trafficStatsSettingProvider.notifier)
+            .updateState((_) => next);
+        return ref.read(trafficStatsSettingProvider).toJson();
       case 'clearRequests':
         clashCore.clearRequests();
         ref.read(requestsProvider.notifier).clearRequests();
@@ -493,10 +520,20 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
   MonitorTrackerFacet _trackerFacet = MonitorTrackerFacet.process;
   MonitorSort _sort = MonitorSort.defaultSort;
   MonitorSortDirection _sortDirection = MonitorSortDirection.descending;
+  // BETTBOX-CUSTOM: 流量统计页状态与受控搜索框、移动端详情实时通知器。
+  MonitorTrafficPeriod _trafficPeriod = MonitorTrafficPeriod.today;
+  MonitorTrafficGroup _trafficGroup = MonitorTrafficGroup.host;
+  TrafficStatsResult? _trafficStats;
+  TrafficStatsProps _trafficConfig = defaultTrafficStatsProps;
+  bool _trafficLoading = false;
+  String? _trafficError;
+  int _trafficSerial = 0;
   TrackerInfo? _selected;
   String? _trackerFilter;
   String _sidebarFilter = '';
   String _query = '';
+  final _queryController = TextEditingController();
+  final _detailSyncNotifier = ValueNotifier<int>(0);
   int _detailTab = 0;
   double _detailHeight = 260;
   DateTime? _dnsCacheClearedAt;
@@ -510,7 +547,10 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
   final Map<String, DateTime> _lastActivityAt = {};
   final Map<String, DateTime> _closedAt = {};
   final Map<String, ({int upload, int download})> _lastTraffic = {};
+  Map<String, TrackerInfo> _previousRawConnections = const {};
   DateTime? _connectionsSnapshotAt;
+  int _connectionsSeq = 0;
+  int _appliedConnectionsSeq = 0;
 
   @override
   void initState() {
@@ -542,7 +582,15 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
     }
     unawaited(_refresh());
     if (_page == MonitorPage.dns) unawaited(_refreshDnsSources());
+    if (_page == MonitorPage.traffic) unawaited(_refreshTrafficStats());
     _fallbackTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_page == MonitorPage.traffic) {
+        if (_trafficPeriod == MonitorTrafficPeriod.today) {
+          unawaited(_refreshTrafficStats(silent: true));
+        }
+        return;
+      }
+      if (_page == MonitorPage.subStore) return;
       unawaited(_refresh());
     });
     _connectionsTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
@@ -554,11 +602,22 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
   }
 
   void _handleDataChanged() {
+    if (_page == MonitorPage.traffic || _page == MonitorPage.subStore) return;
     if (_eventRefreshTimer?.isActive == true) return;
     _eventRefreshTimer = Timer(
       const Duration(milliseconds: 250),
       () => unawaited(_refresh()),
     );
+  }
+
+  void _setQueryText(String value) {
+    _query = value;
+    if (_queryController.text != value) {
+      _queryController.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    }
   }
 
   Future<void> _loadHistory() async {
@@ -598,8 +657,30 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
     _fallbackTimer?.cancel();
     _connectionsTimer?.cancel();
     _eventRefreshTimer?.cancel();
+    _queryController.dispose();
+    _detailSyncNotifier.dispose();
     _detailScrollController.dispose();
     super.dispose();
+  }
+
+  // BETTBOX-CUSTOM: 视图层统一维护唯一连接快照与时间戳基准，避免 snapshot 与 connectionsSnapshot 两套速度互相覆写跳变。
+  List<TrackerInfo> _attachUnifiedLiveSpeeds(
+    List<TrackerInfo> rawConnections,
+    DateTime now,
+  ) {
+    final elapsed = _connectionsSnapshotAt == null
+        ? Duration.zero
+        : now.difference(_connectionsSnapshotAt!);
+    final withSpeed = monitorAttachLiveSpeeds(
+      rawConnections,
+      _previousRawConnections,
+      elapsed,
+    );
+    _previousRawConnections = {
+      for (final item in rawConnections) item.id: item,
+    };
+    _connectionsSnapshotAt = now;
+    return withSpeed;
   }
 
   Future<void> _refresh() async {
@@ -608,6 +689,7 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
       return;
     }
     _loading = true;
+    final connSeq = ++_connectionsSeq;
     try {
       final raw = widget.embedded
           ? await _snapshotReader.read(
@@ -629,28 +711,39 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
       ]);
       requests = trackers.take(requests.length).toList();
       connections = trackers.skip(requests.length).toList();
-      final previousActiveIds = _connections.map((item) => item.id).toSet();
       final logs = (map['logs'] as List? ?? const [])
           .map(MonitorLog.fromJson)
           .toList();
+      final acceptConnections = connSeq >= _appliedConnectionsSeq;
+      final effectiveConnections = acceptConnections
+          ? _attachUnifiedLiveSpeeds(connections, DateTime.now())
+          : _connections;
+      final previousActiveIds = _connections.map((item) => item.id).toSet();
       final liveIds = {
-        for (final item in [...requests, ...connections]) item.id,
+        for (final item in [...requests, ...effectiveConnections]) item.id,
       };
       _lastActivityAt.removeWhere((id, _) => !liveIds.contains(id));
       _closedAt.removeWhere((id, _) => !liveIds.contains(id));
       _lastTraffic.removeWhere((id, _) => !liveIds.contains(id));
       final now = DateTime.now();
-      _connectionsSnapshotAt = now;
+      if (acceptConnections) _appliedConnectionsSeq = connSeq;
       setState(() {
         _trackActivity(requests);
-        _trackActivity(connections, active: true);
-        _trackClosed(previousActiveIds, connections, now);
+        if (acceptConnections) {
+          _trackActivity(effectiveConnections, active: true);
+          _trackClosed(previousActiveIds, effectiveConnections, now);
+          _connections = effectiveConnections;
+        }
         _requests = requests;
-        _connections = connections;
         _logs = logs;
-        _selected = monitorUpdatedSelection(_selected, requests, connections);
+        _selected = monitorUpdatedSelection(
+          _selected,
+          requests,
+          effectiveConnections,
+        );
         _error = null;
       });
+      _detailSyncNotifier.value++;
     } catch (error) {
       if (mounted) setState(() => _error = '读取数据失败：$error');
     } finally {
@@ -665,11 +758,12 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
   Future<void> _refreshConnections() async {
     if (_connectionsLoading) return;
     _connectionsLoading = true;
+    final connSeq = ++_connectionsSeq;
     try {
       final raw = widget.embedded
           ? await clashCore.getConnections()
           : await ExternalControl.request('connectionsSnapshot');
-      if (!mounted || raw == null) return;
+      if (!mounted || raw == null || connSeq < _appliedConnectionsSeq) return;
       final connections = widget.embedded
           ? raw as List<TrackerInfo>
           : (raw as List)
@@ -681,17 +775,9 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
       ]);
       final resolvedConnections = trackers.skip(_requests.length).toList();
       final previousActiveIds = _connections.map((item) => item.id).toSet();
-      final previousConnections = {
-        for (final item in _connections) item.id: item,
-      };
       final now = DateTime.now();
-      final elapsed = now.difference(_connectionsSnapshotAt ?? now);
-      final withSpeed = monitorAttachLiveSpeeds(
-        resolvedConnections,
-        previousConnections,
-        elapsed,
-      );
-      _connectionsSnapshotAt = now;
+      final withSpeed = _attachUnifiedLiveSpeeds(resolvedConnections, now);
+      _appliedConnectionsSeq = connSeq;
       setState(() {
         _trackActivity(withSpeed, active: true);
         _trackClosed(previousActiveIds, withSpeed, now);
@@ -702,6 +788,7 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
           withSpeed,
         );
       });
+      _detailSyncNotifier.value++;
     } catch (error) {
       if (mounted) setState(() => _error = '读取活动连接失败：$error');
     } finally {
@@ -805,12 +892,20 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
   }
 
   Future<void> _reload() async {
+    if (_page == MonitorPage.traffic) {
+      await _refreshTrafficStats();
+      return;
+    }
     await _refresh();
     if (_page == MonitorPage.dns) await _refreshDnsSources();
   }
 
+  Set<String> get _closedIds => _closedAt.keys.toSet();
+
+  // BETTBOX-CUSTOM: 请求页统一返回合并实时连接后的列表，确保侧边栏、筛选与主列表一致。
   List<TrackerInfo> get _pageTrackers => switch (_page) {
     MonitorPage.connections => _connections,
+    MonitorPage.requests => monitorMergeLiveTrackers(_requests, _connections),
     _ => _requests,
   };
 
@@ -825,29 +920,18 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
   }
 
   List<TrackerInfo> get _visibleTrackers {
-    final query = _query.toLowerCase().trim();
     final activeIds = _connections.map((item) => item.id).toSet();
-    final pageTrackers = _page == MonitorPage.requests
-        ? monitorMergeLiveTrackers(_requests, _connections)
-        : _pageTrackers;
-    final filtered = pageTrackers.where((item) {
+    final closedIds = _closedIds;
+    final filtered = _pageTrackers.where((item) {
       if (monitorIsInternalTracker(item)) return false;
       final sideValue = monitorTrackerFacetValue(
         item,
         _trackerFacet,
         activeIds,
+        closedIds,
       );
       if (_trackerFilter != null && sideValue != _trackerFilter) return false;
-      if (query.isEmpty) return true;
-      return [
-        item.id,
-        monitorClientName(item),
-        monitorRuleName(item),
-        monitorPolicyName(item),
-        monitorAddress(item),
-        item.metadata.sourceIP,
-        item.metadata.destinationIP,
-      ].join(' ').toLowerCase().contains(query);
+      return monitorSearchMatchesTracker(item, _query);
     }).toList();
     return monitorSortTrackers(
       filtered,
@@ -867,21 +951,30 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
     );
   }
 
-  Map<String, TrackerInfo> get _sidebarTrackers {
-    final values = <String, TrackerInfo>{};
+  Map<String, ({TrackerInfo sample, int count})> get _sidebarTrackers {
+    final values = <String, ({TrackerInfo sample, int count})>{};
     final activeIds = _connections.map((item) => item.id).toSet();
+    final closedIds = _closedIds;
     for (final item in _pageTrackers) {
       if (monitorIsInternalTracker(item)) continue;
-      final value = monitorTrackerFacetValue(item, _trackerFacet, activeIds);
+      final value = monitorTrackerFacetValue(
+        item,
+        _trackerFacet,
+        activeIds,
+        closedIds,
+      );
       if (value.isEmpty) continue;
-      final currentPath = values[value]?.metadata.processPath ?? '';
+      final existing = values[value];
+      final currentPath = existing?.sample.metadata.processPath ?? '';
       final nextPath = item.metadata.processPath;
-      if (!values.containsKey(value) ||
-          (currentPath.isEmpty && nextPath.isNotEmpty) ||
-          (!currentPath.toLowerCase().contains('.app/') &&
-              nextPath.toLowerCase().contains('.app/'))) {
-        values[value] = item;
-      }
+      final sample =
+          existing == null ||
+              (currentPath.isEmpty && nextPath.isNotEmpty) ||
+              (!currentPath.toLowerCase().contains('.app/') &&
+                  nextPath.toLowerCase().contains('.app/'))
+          ? item
+          : existing.sample;
+      values[value] = (sample: sample, count: (existing?.count ?? 0) + 1);
     }
     return Map.fromEntries(
       values.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
@@ -918,12 +1011,18 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final hideChrome =
+                _page == MonitorPage.subStore || _page == MonitorPage.traffic;
+            final needInlineSearch =
+                constraints.maxWidth < 760 && _page != MonitorPage.subStore;
             final content = Column(
               children: [
-                if (_error != null) _buildError(context),
+                if (_error != null && _page != MonitorPage.traffic)
+                  _buildError(context),
+                if (needInlineSearch) _buildMobileSearch(context),
                 Expanded(child: _buildMobilePage(context)),
-                if (_page != MonitorPage.subStore) _buildActionBar(context),
-                if (_selected != null) _buildDetail(context),
+                if (!hideChrome) _buildActionBar(context),
+                if (_selected != null && !hideChrome) _buildDetail(context),
               ],
             );
             return Column(
@@ -931,9 +1030,7 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
                 _buildTopBar(context),
                 const Divider(height: 1),
                 Expanded(
-                  child:
-                      constraints.maxWidth < 720 ||
-                          _page == MonitorPage.subStore
+                  child: constraints.maxWidth < 720 || hideChrome
                       ? content
                       : Row(
                           children: [
@@ -955,12 +1052,18 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
     const labels = {
       MonitorPage.requests: '最近请求',
       MonitorPage.connections: '活动连接',
+      MonitorPage.traffic: '流量统计',
       MonitorPage.dns: 'DNS',
       MonitorPage.logs: '日志',
       MonitorPage.subStore: 'Sub-Store',
     };
     return LayoutBuilder(
       builder: (context, constraints) {
+        final searchWidth = constraints.maxWidth >= 980
+            ? 220.0
+            : constraints.maxWidth >= 760
+            ? 168.0
+            : 0.0;
         return SizedBox(
           height: 56,
           child: Row(
@@ -987,7 +1090,7 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
                                     ).colorScheme.onSecondaryContainer
                                   : Theme.of(context).colorScheme.onSurface,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
+                                horizontal: 16,
                               ),
                             ),
                             onPressed: () {
@@ -995,12 +1098,17 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
                                 _page = page;
                                 _selected = null;
                                 _trackerFilter = null;
+                                _setQueryText('');
                                 _sidebarFilter = monitorDefaultSidebarFilter(
                                   page,
                                 );
                               });
                               if (page == MonitorPage.dns) {
                                 unawaited(_refreshDnsSources());
+                              } else if (page == MonitorPage.traffic) {
+                                unawaited(_refreshTrafficStats());
+                              } else if (page != MonitorPage.subStore) {
+                                unawaited(_refresh());
                               }
                             },
                             child: Text(labels[page]!),
@@ -1010,26 +1118,51 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
                   ),
                 ),
               ),
-              if (constraints.maxWidth >= 900 && _page != MonitorPage.subStore)
+              if (!widget.mobile &&
+                  searchWidth > 0 &&
+                  _page != MonitorPage.subStore)
                 Align(
                   alignment: Alignment.center,
                   child: SizedBox(
-                    width: 220,
-                    height: 38,
+                    width: searchWidth,
+                    height: 36,
                     child: TextField(
+                      controller: _queryController,
                       maxLines: 1,
                       textAlignVertical: TextAlignVertical.center,
                       onChanged: (value) => setState(() => _query = value),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         isDense: true,
-                        hintText: '搜索',
-                        prefixIcon: Icon(Icons.search, size: 20),
-                        prefixIconConstraints: BoxConstraints(
-                          minWidth: 34,
-                          minHeight: 34,
+                        hintText: _page == MonitorPage.traffic
+                            ? '筛选${monitorTrafficGroupLabel(_trafficGroup)}'
+                            : '搜索',
+                        prefixIcon: const Icon(Icons.search, size: 19),
+                        prefixIconConstraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
                         ),
-                        contentPadding: EdgeInsets.symmetric(vertical: 9),
-                        border: InputBorder.none,
+                        suffixIcon: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: '清空搜索',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 28,
+                                  minHeight: 28,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _setQueryText('')),
+                                icon: const Icon(Icons.close, size: 16),
+                              ),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                        filled: true,
+                        fillColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerLow,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                   ),
@@ -1168,12 +1301,13 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
       itemExtent: 42,
       itemBuilder: (context, index) {
         final entry = entries[index];
-        final item = entry.value;
+        final data = entry.value;
         return _sidebarButton(
           context,
           label: entry.key,
+          count: data.count,
           selected: _trackerFilter == entry.key,
-          leading: _trackerFacetIcon(item),
+          leading: _trackerFacetIcon(data.sample),
           onTap: () => setState(() => _trackerFilter = entry.key),
         );
       },
@@ -1181,9 +1315,8 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
   }
 
   Widget _trackerFacetIcon([TrackerInfo? item]) {
-    if (_trackerFacet == MonitorTrackerFacet.process &&
-        item != null &&
-        system.isMacOS) {
+    // BETTBOX-CUSTOM: 全桌面平台复用 ConnectionProcessIcon，不再仅限 macOS。
+    if (_trackerFacet == MonitorTrackerFacet.process && item != null) {
       return ConnectionProcessIcon(
         key: ValueKey('${item.metadata.process}\n${item.metadata.processPath}'),
         process: item.metadata.process,
@@ -1243,7 +1376,9 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
     required bool selected,
     required VoidCallback onTap,
     Widget? leading,
+    int? count,
   }) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
@@ -1251,7 +1386,7 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
           side: selected
-              ? BorderSide(color: Theme.of(context).colorScheme.primary)
+              ? BorderSide(color: colors.primary)
               : BorderSide.none,
         ),
         child: ListTile(
@@ -1264,11 +1399,18 @@ class _NetworkMonitorViewState extends ConsumerState<NetworkMonitorView> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: selected
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurface,
+              color: selected ? colors.primary : colors.onSurface,
             ),
           ),
+          trailing: count == null
+              ? null
+              : Text(
+                  '$count',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: selected ? colors.primary : colors.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
           onTap: onTap,
         ),
       ),

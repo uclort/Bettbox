@@ -30,14 +30,16 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
             TextButton.icon(
               onPressed: () => _clearDnsCache(context),
               icon: const Icon(Icons.cleaning_services_outlined, size: 18),
-              label: Text('清除 DNS 缓存（${_runtimeDnsEntries.length}）'),
+              label: Text('清除 DNS 缓存（观测 ${_runtimeDnsEntries.length}）'),
             ),
           TextButton.icon(
             onPressed: _reload,
             icon: const Icon(Icons.refresh, size: 18),
             label: const Text('重新载入'),
           ),
-          if (_page == MonitorPage.connections && _selected != null)
+          if (_page == MonitorPage.connections &&
+              _selected != null &&
+              _connections.any((item) => item.id == _selected!.id))
             TextButton.icon(
               onPressed: () => _invoke('closeConnection', _selected!.id),
               icon: const Icon(Icons.block, size: 18),
@@ -61,8 +63,8 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
       builder: (context) => AlertDialog(
         title: const Text('清除 DNS 缓存'),
         content: Text(
-          '将同时清除 Mihomo 运行中的 DNS 结果和 Fake-IP 映射。'
-          '\n面板当前可见 ${_runtimeDnsEntries.length} 条，下次访问会重新解析。',
+          '将同时清除 Mihomo 内核的 DNS 缓存与 Fake-IP 映射，并重置面板近期观测的 '
+          '${_runtimeDnsEntries.length} 条解析记录；下次访问将重新解析。',
         ),
         actions: [
           TextButton(
@@ -90,6 +92,7 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
     final status = monitorTrackerStatus(
       item,
       _connections.map((item) => item.id).toSet(),
+      _closedIds,
     );
     final statusColor = _monitorStatusColor(context, status);
     final statusLabel = _monitorStatusLabel(status);
@@ -135,17 +138,15 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
               child: Row(
                 children: [
-                  if (system.isMacOS)
-                    ConnectionProcessIcon(
-                      key: ValueKey(
-                        '${item.metadata.process}\n${item.metadata.processPath}',
-                      ),
-                      process: item.metadata.process,
-                      processPath: item.metadata.processPath,
-                      size: 28,
-                    )
-                  else
-                    const Icon(Icons.apps, size: 28),
+                  // BETTBOX-CUSTOM: 全桌面平台统一展示进程图标，不再仅限 macOS。
+                  ConnectionProcessIcon(
+                    key: ValueKey(
+                      '${item.metadata.process}\n${item.metadata.processPath}',
+                    ),
+                    process: item.metadata.process,
+                    processPath: item.metadata.processPath,
+                    size: 28,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -210,9 +211,19 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
         builder: (context, constraints) {
           final active = _connections.any((value) => value.id == item.id);
           final closedAt = _closedAt[item.id];
+          final inbound = [
+            if (item.metadata.type.trim().isNotEmpty) item.metadata.type.trim(),
+            if (item.metadata.inboundName.trim().isNotEmpty)
+              item.metadata.inboundName.trim(),
+          ].join(' · ');
+          final sniffHost = item.metadata.sniffHost.trim();
           final connection = _infoCard(context, '连接', [
             '方法：${monitorMethodName(item)}',
-            '网络：${item.metadata.network}',
+            '网络：${item.metadata.network.toUpperCase()}',
+            if (inbound.isNotEmpty) '入站：$inbound',
+            if (sniffHost.isNotEmpty &&
+                sniffHost.toLowerCase() != item.metadata.host.trim().toLowerCase())
+              '嗅探域名：$sniffHost',
             '创建：${monitorClock(item.start)}',
             monitorActivityLabel(
               item,
@@ -221,15 +232,21 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
             ),
             '时长：${monitorDurationLabel(item.start, active: active, closedAt: closedAt)}',
           ]);
+          // BETTBOX-CUSTOM: 补齐总流量，已结束连接不再显示无意义的 0 B/s 实时速率。
           final traffic = _infoCard(context, '流量', [
-            '上传：${monitorBytes(item.upload)}',
+            '总计：${monitorBytes(item.upload + item.download)}',
             '下载：${monitorBytes(item.download)}',
-            '实时：↑${monitorBytes(item.uploadSpeed ?? 0)}/s  ↓${monitorBytes(item.downloadSpeed ?? 0)}/s',
+            '上传：${monitorBytes(item.upload)}',
+            if (active)
+              '实时：↓${monitorBytes(item.downloadSpeed ?? 0)}/s  ↑${monitorBytes(item.uploadSpeed ?? 0)}/s',
           ]);
+          final policyChain = monitorPolicyChain(item);
           final rule = _infoCard(
             context,
             '规则与策略',
-            ['规则：${monitorRuleName(item)}'],
+            [
+              '规则：${monitorRuleName(item).isEmpty ? '无' : monitorRuleName(item)}',
+            ],
             monospace: true,
             children: [
               Row(
@@ -239,6 +256,15 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
                   Expanded(child: _compactMonitorText(monitorPolicyName(item))),
                 ],
               ),
+              if (policyChain.isNotEmpty &&
+                  policyChain != monitorPolicyName(item))
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('链路：'),
+                    Expanded(child: _compactMonitorText(policyChain)),
+                  ],
+                ),
             ],
           );
           final summary = constraints.maxWidth >= 760
@@ -526,6 +552,7 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
         maxLines: 1,
       )..layout();
       if (painter.width > width) width = painter.width;
+      painter.dispose();
     }
     return (width + 8).clamp(80.0, 180.0);
   }
@@ -579,10 +606,15 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
     final closedAt = _closedAt[item.id];
     final lines = <String>[
       '状态：$statusLabel',
+      if (item.id.isNotEmpty) '连接 ID：${item.id}',
       '客户端：${monitorClientName(item)}',
       '目标：${monitorAddress(item)}',
       '方法：${monitorMethodName(item)}',
-      '网络：${item.metadata.network}',
+      '网络：${item.metadata.network.toUpperCase()}',
+      if (item.metadata.type.trim().isNotEmpty)
+        '入站类型：${item.metadata.type.trim()}',
+      if (item.metadata.sniffHost.trim().isNotEmpty)
+        '嗅探域名：${item.metadata.sniffHost.trim()}',
       '创建：${monitorClock(item.start)}',
       monitorActivityLabel(
         item,
@@ -590,10 +622,13 @@ extension _NetworkMonitorDetail on _NetworkMonitorViewState {
         closedAt: closedAt,
       ),
       '时长：${monitorDurationLabel(item.start, active: active, closedAt: closedAt)}',
+      '总流量：${monitorBytes(item.upload + item.download)}',
       '上传：${monitorBytes(item.upload)}',
       '下载：${monitorBytes(item.download)}',
       '规则：${monitorRuleName(item)}',
       '策略：${monitorPolicyName(item)}',
+      if (monitorPolicyChain(item).isNotEmpty)
+        '完整链路：${monitorPolicyChain(item)}',
       if (item.metadata.sourceIP.isNotEmpty)
         '客户端地址：${monitorEndpoint(item.metadata.sourceIP, item.metadata.sourcePort)}',
       if (monitorTargetIP(item).isNotEmpty)

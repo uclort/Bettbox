@@ -5,9 +5,11 @@ import 'package:bett_box/common/navigation.dart';
 import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:bett_box/views/connection/item.dart';
+import 'package:bett_box/views/network_monitor.dart';
 import 'package:bett_box/views/network_monitor_data.dart';
 import 'package:bett_box/views/tools.dart';
 import 'package:bett_box/l10n/l10n.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -293,6 +295,7 @@ void main() {
     expect(MonitorPage.values, [
       MonitorPage.requests,
       MonitorPage.connections,
+      MonitorPage.traffic,
       MonitorPage.dns,
       MonitorPage.logs,
       MonitorPage.subStore,
@@ -1095,5 +1098,448 @@ const after = true;
           .processPath,
       appPath,
     );
+  });
+
+  // BETTBOX-CUSTOM: 流量统计时间段、格式化、徽章提取与维度筛选回归。
+  test('流量统计时间段精准计算今天、本月与上月（含跨年与闰年）', () {
+    final jan = DateTime(2026, 1, 15, 10, 30);
+    expect(monitorTrafficDateRange(MonitorTrafficPeriod.today, jan), (
+      start: '2026-01-15',
+      end: '2026-01-15',
+      subtitle: '2026-01-15',
+    ));
+    expect(monitorTrafficDateRange(MonitorTrafficPeriod.thisMonth, jan), (
+      start: '2026-01-01',
+      end: '2026-01-15',
+      subtitle: '2026-01-01 ~ 01-15',
+    ));
+    expect(monitorTrafficDateRange(MonitorTrafficPeriod.lastMonth, jan), (
+      start: '2025-12-01',
+      end: '2025-12-31',
+      subtitle: '2025-12-01 ~ 12-31',
+    ));
+
+    final marLeap = DateTime(2024, 3, 1);
+    expect(monitorTrafficDateRange(MonitorTrafficPeriod.thisMonth, marLeap), (
+      start: '2024-03-01',
+      end: '2024-03-01',
+      subtitle: '2024-03-01',
+    ));
+    expect(monitorTrafficDateRange(MonitorTrafficPeriod.lastMonth, marLeap), (
+      start: '2024-02-01',
+      end: '2024-02-29',
+      subtitle: '2024-02-01 ~ 02-29',
+    ));
+  });
+
+  test('流量统计数值格式化、请求计数与策略徽章提取准确', () {
+    expect(monitorTrafficBytes(0), '0 B');
+    expect(monitorTrafficBytes(530 * 1024), '530 KB');
+    expect(monitorTrafficBytes((1.9 * 1024 * 1024).round()), '1.9 MB');
+    expect(
+      monitorTrafficBytes((2.0 * 1024 * 1024 * 1024).round()),
+      '2.00 GB',
+    );
+    expect(monitorRequestCountLabel(11404), '11,404 个请求');
+    expect(monitorRequestCountLabel(0), '0 个请求');
+
+    expect(
+      monitorExtractLeadingFlagEmoji('🇯🇵 iKuuu-日本 Y03 | IEPL'),
+      '🇯🇵',
+    );
+    expect(monitorPolicyBadgeText('DIRECT'), 'D');
+    expect(monitorPolicyBadgeText('🇯🇵 iKuuu-日本 Y03 | IEPL'), '🇯🇵');
+    expect(monitorPolicyBadgeText('香港节点 01'), '香');
+
+    expect(monitorTrafficInterfaceLabel('wifi_ethernet'), 'Wi-Fi / Ethernet');
+    expect(monitorTrafficInterfaceLabel('cellular'), '蜂窝网络');
+    expect(monitorTrafficInterfaceLabel('vpn'), 'VPN / 隧道');
+    expect(monitorTrafficInterfaceLabel('loopback'), '本地回环');
+    expect(monitorTrafficInterfaceLabel('other'), '其他接口');
+
+    expect(defaultTrafficStatsProps.enable, isTrue);
+    expect(defaultTrafficStatsProps.retentionDays, 62);
+    expect(trafficStatsRetentionOptions, containsAll([30, 62, 90]));
+  });
+
+  test('流量统计按主机、策略与网络接口维度搜索过滤', () {
+    const result = TrafficStatsResult(
+      hosts: [
+        TrafficStatsItem(name: 'apple.com', down: 1000, up: 10, hits: 18),
+        TrafficStatsItem(name: 'wenjian.de', down: 500, up: 5, hits: 9),
+      ],
+      nodes: [
+        TrafficStatsItem(name: 'DIRECT', down: 900, up: 9, hits: 20),
+        TrafficStatsItem(name: '🇯🇵 日本 01', down: 600, up: 6, hits: 7),
+      ],
+      interfaces: [
+        TrafficStatsItem(name: 'wifi_ethernet', down: 1200, up: 12, hits: 22),
+        TrafficStatsItem(name: 'cellular', down: 300, up: 3, hits: 5),
+      ],
+    );
+
+    expect(
+      monitorTrafficItemsForGroup(
+        result,
+        MonitorTrafficGroup.host,
+        query: 'APPLE',
+      ).map((e) => e.name),
+      ['apple.com'],
+    );
+    expect(
+      monitorTrafficItemsForGroup(
+        result,
+        MonitorTrafficGroup.policy,
+        query: '日本',
+      ).map((e) => e.name),
+      ['🇯🇵 日本 01'],
+    );
+    expect(
+      monitorTrafficItemsForGroup(
+        result,
+        MonitorTrafficGroup.networkInterface,
+        query: '蜂窝',
+      ).map((e) => e.name),
+      ['cellular'],
+    );
+  });
+
+  // BETTBOX-CUSTOM: 网络面板深度审查发现的缺陷回归验证。
+  test('空闲活跃连接不伪造推进最后活跃时间', () {
+    final first = DateTime(2026, 12, 8, 14, 0, 0);
+    final later = DateTime(2026, 12, 8, 14, 5, 0);
+    final item = _tracker(
+      id: 'idle',
+      process: 'curl',
+      upload: 100,
+      download: 200,
+      start: first,
+    );
+
+    final initial = monitorUpdatedActivity(item, now: first, active: true);
+    expect(initial, first);
+    // 流量未增长、无新 trace 时，活跃连接保持上次活跃时间不变
+    expect(
+      monitorUpdatedActivity(
+        item,
+        previousActivity: initial,
+        previousTraffic: (upload: 100, download: 200),
+        now: later,
+        active: true,
+      ),
+      first,
+    );
+    // 流量真正增长时推进为最新时间
+    expect(
+      monitorUpdatedActivity(
+        item.copyWith(download: 512),
+        previousActivity: initial,
+        previousTraffic: (upload: 100, download: 200),
+        now: later,
+        active: true,
+      ),
+      later,
+    );
+  });
+
+  test('协议方法区分 QUIC/HTTPS/HTTP，状态精确匹配 REJECT 且已关闭不再卡建立中', () {
+    final quic = _tracker(
+      id: 'quic',
+      process: 'Chrome',
+      upload: 0,
+      metadata: const Metadata(
+        process: 'Chrome',
+        network: 'udp',
+        destinationPort: '443',
+      ),
+    );
+    final https = _tracker(
+      id: 'https',
+      process: 'Chrome',
+      upload: 0,
+      metadata: const Metadata(
+        process: 'Chrome',
+        network: 'tcp',
+        destinationPort: '443',
+      ),
+    );
+    final udp80 = _tracker(
+      id: 'udp80',
+      process: 'App',
+      upload: 0,
+      metadata: const Metadata(
+        process: 'App',
+        network: 'udp',
+        destinationPort: '80',
+      ),
+    );
+    expect(monitorMethodName(quic), 'QUIC');
+    expect(monitorMethodName(https), 'HTTPS');
+    expect(monitorMethodName(udp80), 'UDP');
+
+    final customNode = _tracker(
+      id: 'custom',
+      process: 'App',
+      upload: 10,
+      chains: const ['AntiRejectProxy'],
+      metadata: const Metadata(process: 'App', host: 'example.com'),
+    );
+    expect(
+      monitorTrackerStatus(customNode, const {'custom'}),
+      MonitorTrackerStatus.connected,
+    );
+
+    final closedPending = _tracker(
+      id: 'closed-pending',
+      process: 'App',
+      upload: 0,
+      metadata: const Metadata(process: 'App', host: 'example.com'),
+      trace: const [
+        {
+          'timestamp': 1786400000000,
+          'stage': 'connect',
+          'title': '建立出站',
+          'detail': '正在连接',
+          'status': 'pending',
+        },
+      ],
+    );
+    expect(
+      monitorTrackerStatus(closedPending, const {}, const {'closed-pending'}),
+      MonitorTrackerStatus.closed,
+    );
+  });
+
+  test('运行 DNS 观测保留最新记录、支持出站节点筛选，搜索覆盖完整策略链', () {
+    final older = _tracker(
+      id: 'older',
+      process: 'App',
+      upload: 0,
+      start: DateTime.utc(2026, 12, 8, 10, 0),
+      metadata: const Metadata(
+        process: 'App',
+        host: 'example.com',
+        destinationIP: '1.1.1.1',
+      ),
+    );
+    final newer = _tracker(
+      id: 'newer',
+      process: 'App',
+      upload: 0,
+      start: DateTime.utc(2026, 12, 8, 12, 0),
+      chains: const ['🇯🇵 日本 01', 'AI-Group'],
+      outboundRemoteAddress: '203.0.113.5:443',
+      metadata: const Metadata(
+        process: 'App',
+        processPath: '/Applications/Demo.app/Contents/MacOS/Demo',
+        host: 'example.com',
+        sniffHost: 'cdn.example.com',
+        destinationIP: '2.2.2.2',
+        dnsMode: DnsMode.fakeIp,
+      ),
+    );
+    // 即使新记录在前、旧记录在后，最终也必须保留最新记录的解析结果
+    final dns = monitorRuntimeDnsEntries([newer, older]).single;
+    expect(dns.value, '2.2.2.2');
+
+    const nodeDns = MonitorDnsEntry(
+      source: '运行缓存',
+      category: '出站节点',
+      name: 'node.example.com',
+      value: '9.9.9.9',
+      detail: '代理节点服务器',
+    );
+    expect(monitorDnsMatchesFilter(nodeDns, '出站节点'), isTrue);
+    expect(
+      monitorStaticSidebarSections[MonitorPage.dns]!
+          .expand((s) => s.items)
+          .contains('运行缓存 · 出站节点'),
+      isTrue,
+    );
+
+    expect(monitorSearchMatchesTracker(newer, 'AI-Group'), isTrue);
+    expect(monitorSearchMatchesTracker(newer, 'Demo.app'), isTrue);
+    expect(monitorSearchMatchesTracker(newer, '203.0.113.5'), isTrue);
+    expect(monitorSearchMatchesTracker(newer, 'cdn.example.com'), isTrue);
+  });
+
+  testWidgets('网络面板流量统计页在桌面宽屏与超窄屏下可切换维度、下钻且零溢出', (tester) async {
+    final queries = <({String start, String end, String dimension, String target})>[];
+    debugMonitorTrafficStatsLoader = ({
+      required String start,
+      required String end,
+      int top = 100,
+      String host = '',
+      String dimension = '',
+      String target = '',
+    }) async {
+      queries.add((start: start, end: end, dimension: dimension, target: target));
+      if (dimension == 'host' && target == 'apple.com') {
+        return const TrafficStatsResult(
+          up: 41 * 1024,
+          down: 951 * 1024 * 1024,
+          hits: 18,
+          hosts: [
+            TrafficStatsItem(
+              name: 'apple.com',
+              up: 41 * 1024,
+              down: 951 * 1024 * 1024,
+              hits: 18,
+              subs: [
+                TrafficStatsItem(
+                  name: 'iosapps.itunes.apple.com',
+                  up: 41 * 1024,
+                  down: 951 * 1024 * 1024,
+                  hits: 18,
+                ),
+              ],
+            ),
+          ],
+        );
+      }
+      return TrafficStatsResult(
+        up: 120 * 1024 * 1024,
+        down: 5 * 1024 * 1024 * 1024,
+        proxyUp: 18 * 1024 * 1024,
+        proxyDown: 1024 * 1024 * 1024,
+        hits: 12037,
+        since: '2026-11-01',
+        series: [
+          for (var i = 0; i < 24; i++)
+            TrafficStatsPoint(
+              label: '$i',
+              up: i * 1024 * 1024,
+              down: i * 10 * 1024 * 1024,
+              hits: i * 10,
+            ),
+        ],
+        hosts: const [
+          TrafficStatsItem(
+            name: 'apple.com',
+            up: 41 * 1024,
+            down: 951 * 1024 * 1024,
+            hits: 18,
+          ),
+          TrafficStatsItem(
+            name: 'wenjian.de',
+            up: 530 * 1024,
+            down: 678 * 1024 * 1024,
+            hits: 96,
+          ),
+        ],
+        nodes: const [
+          TrafficStatsItem(
+            name: 'DIRECT',
+            up: 102 * 1024 * 1024,
+            down: 4 * 1024 * 1024 * 1024,
+            hits: 11404,
+          ),
+          TrafficStatsItem(
+            name: '🇯🇵 iKuuu-日本 Y03 | IEPL',
+            up: 4 * 1024 * 1024,
+            down: 407 * 1024 * 1024,
+            hits: 575,
+          ),
+        ],
+        interfaces: const [
+          TrafficStatsItem(
+            name: 'wifi_ethernet',
+            up: 100 * 1024 * 1024,
+            down: 4500 * 1024 * 1024,
+            hits: 11000,
+          ),
+          TrafficStatsItem(
+            name: 'cellular',
+            up: 20 * 1024 * 1024,
+            down: 442 * 1024 * 1024,
+            hits: 1037,
+          ),
+        ],
+      );
+    };
+    addTearDown(() => debugMonitorTrafficStatsLoader = null);
+
+    // 1. 桌面宽屏渲染与维度切换 + 下钻详情
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: NetworkMonitorView(
+              embedded: true,
+              mobile: false,
+              initialPage: MonitorPage.traffic,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('流量统计'), findsWidgets);
+    expect(find.text('apple.com'), findsOneWidget);
+    expect(find.text('18 个请求'), findsOneWidget);
+
+    // 切到策略分组
+    await tester.tap(find.text('策略'));
+    await tester.pumpAndSettle();
+    expect(find.text('DIRECT'), findsOneWidget);
+    expect(find.text('11,404 个请求'), findsOneWidget);
+    expect(find.text('🇯🇵 iKuuu-日本 Y03 | IEPL'), findsOneWidget);
+
+    // 切到网络接口分组
+    await tester.tap(find.text('网络接口'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wi-Fi / Ethernet'), findsOneWidget);
+    expect(find.text('蜂窝网络'), findsOneWidget);
+
+    // 切换时间段：本月 / 上月 / 今天
+    await tester.tap(find.text('本月'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('上月'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('今天'));
+    await tester.pumpAndSettle();
+
+    // 切回主机并点击下钻
+    await tester.tap(find.text('主机'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('apple.com'));
+    await tester.pumpAndSettle();
+    expect(find.text('子域名明细（1）'), findsOneWidget);
+    expect(find.text('iosapps.itunes.apple.com'), findsOneWidget);
+
+    // 关闭弹窗，测试 320px 超窄移动端渲染零溢出
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(320, 680);
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: NetworkMonitorView(
+              embedded: true,
+              mobile: true,
+              initialPage: MonitorPage.traffic,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('apple.com'), findsOneWidget);
+    expect(
+      queries.any((q) => q.dimension == 'host' && q.target == 'apple.com'),
+      isTrue,
+    );
+    expect(queries.length, greaterThanOrEqualTo(4));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 15));
   });
 }

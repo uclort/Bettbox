@@ -5,7 +5,169 @@ import 'package:bett_box/enum/enum.dart';
 import 'package:bett_box/models/models.dart';
 import 'package:flutter/foundation.dart';
 
-enum MonitorPage { requests, connections, dns, logs, subStore }
+// BETTBOX-CUSTOM: 在网络面板加入流量统计页（位于活动连接与 DNS 之间）。
+enum MonitorPage { requests, connections, traffic, dns, logs, subStore }
+
+enum MonitorTrafficPeriod { today, thisMonth, lastMonth }
+
+enum MonitorTrafficGroup { host, policy, networkInterface }
+
+String monitorTrafficPeriodLabel(MonitorTrafficPeriod period) => switch (period) {
+  MonitorTrafficPeriod.today => '今天',
+  MonitorTrafficPeriod.thisMonth => '本月',
+  MonitorTrafficPeriod.lastMonth => '上月',
+};
+
+String monitorTrafficGroupLabel(MonitorTrafficGroup group) => switch (group) {
+  MonitorTrafficGroup.host => '主机',
+  MonitorTrafficGroup.policy => '策略',
+  MonitorTrafficGroup.networkInterface => '网络接口',
+};
+
+String monitorTrafficGroupDimension(MonitorTrafficGroup group) => switch (group) {
+  MonitorTrafficGroup.host => 'host',
+  MonitorTrafficGroup.policy => 'policy',
+  MonitorTrafficGroup.networkInterface => 'interface',
+};
+
+({String start, String end, String subtitle}) monitorTrafficDateRange(
+  MonitorTrafficPeriod period, [
+  DateTime? now,
+]) {
+  final current = (now ?? DateTime.now()).toLocal();
+  String two(int value) => value.toString().padLeft(2, '0');
+  String dayKey(DateTime date) =>
+      '${date.year}-${two(date.month)}-${two(date.day)}';
+  switch (period) {
+    case MonitorTrafficPeriod.today:
+      final today = DateTime(current.year, current.month, current.day);
+      final key = dayKey(today);
+      return (start: key, end: key, subtitle: key);
+    case MonitorTrafficPeriod.thisMonth:
+      final start = DateTime(current.year, current.month, 1);
+      final end = DateTime(current.year, current.month, current.day);
+      final startKey = dayKey(start);
+      final endKey = dayKey(end);
+      return (
+        start: startKey,
+        end: endKey,
+        subtitle: startKey == endKey
+            ? startKey
+            : '$startKey ~ ${endKey.substring(5)}',
+      );
+    case MonitorTrafficPeriod.lastMonth:
+      final start = DateTime(current.year, current.month - 1, 1);
+      final end = DateTime(current.year, current.month, 0);
+      final startKey = dayKey(start);
+      final endKey = dayKey(end);
+      return (
+        start: startKey,
+        end: endKey,
+        subtitle: '$startKey ~ ${endKey.substring(5)}',
+      );
+  }
+}
+
+String monitorTrafficInterfaceLabel(String key) => switch (key) {
+  'wifi_ethernet' => 'Wi-Fi / Ethernet',
+  'cellular' => '蜂窝网络',
+  'vpn' => 'VPN / 隧道',
+  'loopback' => '本地回环',
+  'other' => '其他接口',
+  _ => key.isEmpty ? '其他接口' : key,
+};
+
+String monitorFormatInt(int value) {
+  final negative = value < 0;
+  final raw = value.abs().toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < raw.length; i++) {
+    if (i > 0 && (raw.length - i) % 3 == 0) buffer.write(',');
+    buffer.write(raw[i]);
+  }
+  return negative ? '-$buffer' : buffer.toString();
+}
+
+String monitorRequestCountLabel(int count, {int totalBytes = 0}) {
+  if (count <= 0 && totalBytes > 0) return '延续/历史流量';
+  return '${monitorFormatInt(count)} 个请求';
+}
+
+/// BETTBOX-CUSTOM: 对齐 Surge 流量统计展示精度（GB 两位小数，MB 一位小数，KB/B 整数）。
+String monitorTrafficBytes(int value) {
+  if (value <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  var amount = value.toDouble();
+  var unit = 0;
+  while (amount >= 1024 && unit < units.length - 1) {
+    amount /= 1024;
+    unit++;
+  }
+  final digits = switch (unit) {
+    0 => 0,
+    1 => 0,
+    2 => 1,
+    _ => amount >= 100 ? 1 : 2,
+  };
+  return '${amount.toStringAsFixed(digits)} ${units[unit]}';
+}
+
+/// BETTBOX-CUSTOM: 从策略名中提取国旗 Emoji（如 🇯🇵 / 🇭🇰 / 🇺🇸），用于策略列表头像徽章。
+String? monitorExtractLeadingFlagEmoji(String text) {
+  final runes = text.runes.toList();
+  for (var i = 0; i + 1 < runes.length; i++) {
+    final first = runes[i];
+    final second = runes[i + 1];
+    if (first >= 0x1F1E6 &&
+        first <= 0x1F1FF &&
+        second >= 0x1F1E6 &&
+        second <= 0x1F1FF) {
+      return String.fromCharCodes([first, second]);
+    }
+  }
+  return null;
+}
+
+String monitorPolicyBadgeText(String name) {
+  final cleaned = monitorCompactWhitespace(name);
+  if (cleaned.isEmpty) return '?';
+  if (cleaned.toUpperCase() == 'DIRECT') return 'D';
+  if (cleaned.toUpperCase().startsWith('REJECT')) return 'R';
+  final flag = monitorExtractLeadingFlagEmoji(cleaned);
+  if (flag != null) return flag;
+  for (final rune in cleaned.runes) {
+    final char = String.fromCharCode(rune).trim();
+    if (char.isEmpty) continue;
+    final code = rune;
+    final isAlphaNum =
+        (code >= 0x30 && code <= 0x39) ||
+        (code >= 0x41 && code <= 0x5A) ||
+        (code >= 0x61 && code <= 0x7A) ||
+        code >= 0x4E00;
+    if (isAlphaNum) return char.toUpperCase();
+  }
+  return cleaned.substring(0, 1).toUpperCase();
+}
+
+List<TrafficStatsItem> monitorTrafficItemsForGroup(
+  TrafficStatsResult result,
+  MonitorTrafficGroup group, {
+  String query = '',
+}) {
+  final items = switch (group) {
+    MonitorTrafficGroup.host => result.hosts,
+    MonitorTrafficGroup.policy => result.nodes,
+    MonitorTrafficGroup.networkInterface => result.interfaces,
+  };
+  final normalized = query.trim().toLowerCase();
+  if (normalized.isEmpty) return items;
+  return items.where((item) {
+    final display = group == MonitorTrafficGroup.networkInterface
+        ? '${monitorTrafficInterfaceLabel(item.name)} ${item.name}'
+        : item.name;
+    return display.toLowerCase().contains(normalized);
+  }).toList();
+}
 
 enum MonitorSort {
   defaultSort,
@@ -315,6 +477,7 @@ const monitorStaticSidebarSections = <MonitorPage, List<MonitorSidebarSection>>{
         '运行缓存 · redir-host',
         '运行缓存 · hosts',
         '运行缓存 · normal',
+        '运行缓存 · 出站节点',
         '运行缓存 · 未知',
       ],
     ),
@@ -330,28 +493,14 @@ String monitorDefaultSidebarFilter(MonitorPage page) {
 }
 
 class NetworkMonitorSnapshotReader {
-  Map<String, TrackerInfo> _previousConnections = const {};
-  DateTime? _previousConnectionsAt;
-
   Future<Map<String, Object?>> read({
     required List<TrackerInfo> requests,
     required List<Log> logs,
   }) async {
-    final connectionsFuture = clashCore.getConnections();
-    final connections = await connectionsFuture;
-    final now = DateTime.now();
-    final elapsed = now.difference(_previousConnectionsAt ?? now);
-    final current = {for (final item in connections) item.id: item};
-    final withSpeed = monitorAttachLiveSpeeds(
-      connections,
-      _previousConnections,
-      elapsed,
-    );
-    _previousConnections = current;
-    _previousConnectionsAt = now;
+    final connections = await clashCore.getConnections();
     return {
       'requests': requests.map(monitorTrackerToJson).toList(),
-      'connections': withSpeed.map(monitorTrackerToJson).toList(),
+      'connections': connections.map(monitorTrackerToJson).toList(),
       // BETTBOX-CUSTOM: 上游 Log 改为 `time`（ISO），面板按 `dateTime` 显示本地日期时间（含毫秒）。
       'logs': logs
           .map((log) => {...log.toJson(), 'dateTime': log.dateTime})
@@ -463,7 +612,10 @@ DateTime? monitorUpdatedActivity(
       previousTraffic != null &&
       (item.upload > previousTraffic.upload ||
           item.download > previousTraffic.download);
-  final candidate = trafficAdvanced ? now : traceAt ?? (active ? now : null);
+  // BETTBOX-CUSTOM: 空闲活跃连接不再每次刷新伪造为当前时间，仅在流量增长、链路事件推进或首次观测活跃时更新。
+  final candidate = trafficAdvanced
+      ? now
+      : traceAt ?? (previousActivity == null && active ? now : null);
   if (candidate == null) return previousActivity;
   final next = candidate.isBefore(item.start) ? item.start : candidate;
   return previousActivity == null || next.isAfter(previousActivity)
@@ -567,6 +719,7 @@ String monitorTrackerFacetValue(
   TrackerInfo item,
   MonitorTrackerFacet facet, [
   Set<String> activeIds = const {},
+  Set<String> closedIds = const {},
 ]) => switch (facet) {
   MonitorTrackerFacet.process =>
     item.metadata.process.trim().isEmpty
@@ -585,7 +738,11 @@ String monitorTrackerFacetValue(
     item.rule.trim().isEmpty ? '未匹配规则' : item.rule.trim(),
   MonitorTrackerFacet.outbound =>
     monitorPolicyName(item).isEmpty ? '无出站链' : monitorPolicyName(item),
-  MonitorTrackerFacet.status => switch (monitorTrackerStatus(item, activeIds)) {
+  MonitorTrackerFacet.status => switch (monitorTrackerStatus(
+    item,
+    activeIds,
+    closedIds,
+  )) {
     MonitorTrackerStatus.failed => '失败',
     MonitorTrackerStatus.blocked => '已拦截',
     MonitorTrackerStatus.connecting => '建立中',
@@ -595,6 +752,27 @@ String monitorTrackerFacetValue(
   },
 };
 
+bool monitorSearchMatchesTracker(TrackerInfo item, String query) {
+  final normalized = query.toLowerCase().trim();
+  if (normalized.isEmpty) return true;
+  return [
+    item.id,
+    monitorClientName(item),
+    item.metadata.processPath,
+    monitorRuleName(item),
+    monitorPolicyName(item),
+    ...monitorPolicyParts(item),
+    monitorAddress(item),
+    item.metadata.sniffHost,
+    item.metadata.sourceIP,
+    item.metadata.destinationIP,
+    monitorOutboundRemoteAddress(item),
+    item.metadata.network,
+    item.metadata.type,
+    monitorDnsMode(item),
+  ].join(' ').toLowerCase().contains(normalized);
+}
+
 bool monitorDnsMatchesFilter(MonitorDnsEntry item, String filter) =>
     switch (filter) {
       '' || '全部' => true,
@@ -602,6 +780,7 @@ bool monitorDnsMatchesFilter(MonitorDnsEntry item, String filter) =>
       'Hosts' => item.category == 'hosts',
       '运行缓存' => item.source == '运行缓存',
       'Fake-IP' => item.source == '运行缓存' && item.category == 'fake-ip',
+      '出站节点' => item.source == '运行缓存' && item.category == '出站节点',
       _ => filter == monitorDnsFilterValue(item),
     };
 
@@ -655,12 +834,22 @@ bool monitorIsInternalTracker(TrackerInfo item) {
       (port.isEmpty || port == '0');
 }
 
+bool _isRejectPolicy(String value) {
+  final upper = monitorCompactWhitespace(value).toUpperCase();
+  return upper == 'REJECT' ||
+      upper == 'REJECT-DROP' ||
+      upper == 'REJECT-NO-DROP';
+}
+
 MonitorTrackerStatus monitorTrackerStatus(
   TrackerInfo item,
-  Set<String> activeIds,
-) {
-  final result = '${item.rule} ${item.chains.join(' ')}'.toUpperCase();
-  if (result.contains('REJECT')) return MonitorTrackerStatus.blocked;
+  Set<String> activeIds, [
+  Set<String> closedIds = const {},
+]) {
+  // BETTBOX-CUSTOM: 精确匹配 REJECT/REJECT-DROP 策略，避免策略名恰好包含 reject 字样被误判为拦截。
+  if (_isRejectPolicy(item.rule) || item.chains.any(_isRejectPolicy)) {
+    return MonitorTrackerStatus.blocked;
+  }
   final trace = monitorConnectionTrace(item);
   final established =
       monitorOutboundRemoteAddress(item).isNotEmpty ||
@@ -679,6 +868,9 @@ MonitorTrackerStatus monitorTrackerStatus(
   }
   if (trace.isNotEmpty && trace.last.status == 'error') {
     return MonitorTrackerStatus.failed;
+  }
+  if (closedIds.contains(item.id)) {
+    return MonitorTrackerStatus.closed;
   }
   if (trace.isNotEmpty && trace.last.status == 'pending') {
     return MonitorTrackerStatus.connecting;
@@ -844,9 +1036,13 @@ List<String> _monitorStringValues(Object? value) {
 }
 
 String monitorMethodName(TrackerInfo item) {
-  if (item.metadata.destinationPort == '443') return 'HTTPS';
-  if (item.metadata.destinationPort == '80') return 'HTTP';
-  return item.metadata.network.toUpperCase();
+  final network = item.metadata.network.trim().toLowerCase();
+  // BETTBOX-CUSTOM: 区分 TCP/UDP 443，避免把 UDP QUIC 误标成 HTTPS。
+  if (item.metadata.destinationPort == '443') {
+    return network == 'udp' ? 'QUIC' : 'HTTPS';
+  }
+  if (item.metadata.destinationPort == '80' && network != 'udp') return 'HTTP';
+  return network.isEmpty ? '未知' : network.toUpperCase();
 }
 
 String monitorAddress(TrackerInfo item) {
@@ -1025,17 +1221,20 @@ List<MonitorDnsEntry> monitorRuntimeDnsEntries(Iterable<TrackerInfo> items) {
     final host = item.metadata.host.trim();
     final address = monitorDnsAddress(item);
     if (host.isNotEmpty && address.isNotEmpty) {
-      latest[host.toLowerCase()] = (
-        time: item.start,
-        entry: MonitorDnsEntry(
-          source: '运行缓存',
-          category: monitorDnsMode(item),
-          name: host,
-          value: address,
-          detail: '目标域名 · ${item.metadata.network.toUpperCase()}',
-          lastActivity: monitorClock(item.start),
-        ),
-      );
+      final key = host.toLowerCase();
+      if (latest[key] == null || item.start.isAfter(latest[key]!.time)) {
+        latest[key] = (
+          time: item.start,
+          entry: MonitorDnsEntry(
+            source: '运行缓存',
+            category: monitorDnsMode(item),
+            name: host,
+            value: address,
+            detail: '目标域名 · ${item.metadata.network.toUpperCase()}',
+            lastActivity: monitorClock(item.start),
+          ),
+        );
+      }
     }
     for (final event in monitorConnectionTrace(item)) {
       final entry = monitorTraceDnsEntry(event, item);

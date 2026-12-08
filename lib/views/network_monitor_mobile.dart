@@ -2,13 +2,16 @@ part of 'network_monitor.dart';
 
 extension _NetworkMonitorMobile on _NetworkMonitorViewState {
   Widget _buildMobileMonitor(BuildContext context) {
+    final hideFiltersAndActions =
+        _page == MonitorPage.subStore || _page == MonitorPage.traffic;
     return Column(
       children: [
-        if (_error != null) _buildError(context),
+        if (_error != null && _page != MonitorPage.traffic)
+          _buildError(context),
         if (_page != MonitorPage.subStore) _buildMobileSearch(context),
-        if (_page != MonitorPage.subStore) _buildMobileFilters(context),
+        if (!hideFiltersAndActions) _buildMobileFilters(context),
         Expanded(child: _buildMobilePage(context)),
-        if (_page != MonitorPage.subStore) _buildMobileActions(context),
+        if (!hideFiltersAndActions) _buildMobileActions(context),
       ],
     );
   }
@@ -41,7 +44,14 @@ extension _NetworkMonitorMobile on _NetworkMonitorViewState {
       );
     }
     final filters = switch (_page) {
-      MonitorPage.dns => const ['全部', '配置 DNS', 'Hosts', '运行缓存', 'Fake-IP'],
+      MonitorPage.dns => const [
+        '全部',
+        '配置 DNS',
+        'Hosts',
+        '运行缓存',
+        'Fake-IP',
+        '出站节点',
+      ],
       _ =>
         (monitorStaticSidebarSections[_page] ?? const [])
             .expand((section) => section.items)
@@ -100,10 +110,14 @@ extension _NetworkMonitorMobile on _NetworkMonitorViewState {
     MonitorTrackerFacet facet,
   ) async {
     final activeIds = _connections.map((item) => item.id).toSet();
+    final closedIds = _closedIds;
     final values =
         _pageTrackers
             .where((item) => !monitorIsInternalTracker(item))
-            .map((item) => monitorTrackerFacetValue(item, facet, activeIds))
+            .map(
+              (item) =>
+                  monitorTrackerFacetValue(item, facet, activeIds, closedIds),
+            )
             .where((value) => value.isNotEmpty)
             .toSet()
             .toList()
@@ -139,11 +153,21 @@ extension _NetworkMonitorMobile on _NetworkMonitorViewState {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: TextField(
+        controller: _queryController,
         onChanged: (value) => _update(() => _query = value),
         decoration: InputDecoration(
           isDense: true,
-          hintText: '搜索当前页面',
+          hintText: _page == MonitorPage.traffic
+              ? '筛选${monitorTrafficGroupLabel(_trafficGroup)}'
+              : '搜索当前页面',
           prefixIcon: const Icon(Icons.search),
+          suffixIcon: _query.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: '清空搜索',
+                  onPressed: () => _update(() => _setQueryText('')),
+                  icon: const Icon(Icons.close, size: 18),
+                ),
           filled: true,
           fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
           border: OutlineInputBorder(
@@ -158,6 +182,7 @@ extension _NetworkMonitorMobile on _NetworkMonitorViewState {
   Widget _buildMobilePage(BuildContext context) => switch (_page) {
     MonitorPage.requests ||
     MonitorPage.connections => _buildMobileTrackers(context),
+    MonitorPage.traffic => _buildTrafficPage(context),
     MonitorPage.dns => _buildMobileDns(context),
     MonitorPage.logs => _buildMobileLogs(context),
     MonitorPage.subStore => _buildSubStorePage(context),
@@ -166,6 +191,7 @@ extension _NetworkMonitorMobile on _NetworkMonitorViewState {
   Widget _buildMobileTrackers(BuildContext context) {
     final items = _visibleTrackers;
     final activeIds = _connections.map((item) => item.id).toSet();
+    final closedIds = _closedIds;
     if (items.isEmpty) return const Center(child: Text('暂无数据'));
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
@@ -173,7 +199,7 @@ extension _NetworkMonitorMobile on _NetworkMonitorViewState {
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final item = items[index];
-        final status = monitorTrackerStatus(item, activeIds);
+        final status = monitorTrackerStatus(item, activeIds, closedIds);
         final color = _monitorStatusColor(context, status);
         final policy = monitorPolicyName(item);
         return InkWell(
@@ -301,8 +327,8 @@ extension _NetworkMonitorMobile on _NetworkMonitorViewState {
           return Card.filled(
             child: ListTile(
               leading: const Icon(Icons.cached),
-              title: Text('当前可见运行缓存 ${_runtimeDnsEntries.length} 条'),
-              subtitle: const Text('清除后，下次访问将由 Mihomo 重新解析'),
+              title: Text('近期观测解析记录 ${_runtimeDnsEntries.length} 条'),
+              subtitle: const Text('清除将同时清空内核 DNS/Fake-IP 缓存并重置面板观测记录'),
               trailing: TextButton(
                 onPressed: () => _clearDnsCache(context),
                 child: const Text('清除'),
@@ -339,17 +365,25 @@ extension _NetworkMonitorMobile on _NetworkMonitorViewState {
     _detailTab = 0;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (routeContext) => StatefulBuilder(
-          builder: (routeContext, updateRoute) => Scaffold(
-            body: SafeArea(
-              child: _buildMobileDetail(
-                routeContext,
-                item,
-                onBack: () => Navigator.pop(routeContext),
-                onTabChanged: (index) => updateRoute(() => _detailTab = index),
+        builder: (routeContext) => ValueListenableBuilder<int>(
+          valueListenable: _detailSyncNotifier,
+          builder: (routeContext, _, _) {
+            final current =
+                monitorUpdatedSelection(item, _requests, _connections) ?? item;
+            return StatefulBuilder(
+              builder: (routeContext, updateRoute) => Scaffold(
+                body: SafeArea(
+                  child: _buildMobileDetail(
+                    routeContext,
+                    current,
+                    onBack: () => Navigator.pop(routeContext),
+                    onTabChanged: (index) =>
+                        updateRoute(() => _detailTab = index),
+                  ),
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -459,6 +493,7 @@ extension _NetworkMonitorMobile on _NetworkMonitorViewState {
     final status = monitorTrackerStatus(
       item,
       _connections.map((item) => item.id).toSet(),
+      _closedIds,
     );
     const tabs = ['通用', 'Mihomo 链路'];
     return Column(

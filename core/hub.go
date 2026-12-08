@@ -1530,7 +1530,11 @@ func init() {
 	statistic.DefaultRequestNotify = func(c statistic.Tracker) {
 		info := c.Info()
 		toolbox.ObserveSpeedTestTracker(info)
-		toolbox.ObserveTrafficTracker(info)
+		// BETTBOX-CUSTOM: 跳过拨号前 pending 通知并按活跃状态区分 Join/Leave，避免同一连接重复计请求数或重复累加初始字节。
+		isActive := statistic.DefaultManager.Get(info.UUID.String()) != nil
+		if isActive || len(info.Chain) > 0 || info.UploadTotal.Load() > 0 || info.DownloadTotal.Load() > 0 {
+			toolbox.ObserveTrafficTrackerEvent(info, !isActive)
+		}
 		recordRequestHistory(info)
 		if !isStreamingRequests.Load() {
 			return

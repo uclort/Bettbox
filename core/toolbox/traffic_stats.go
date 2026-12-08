@@ -26,13 +26,15 @@ const (
 	trafficFlushInterval   = 5 * time.Minute
 	trafficScreenOffFlush  = 15 * time.Minute
 	trafficDayLayout       = "2006-01-02"
-	trafficMaxRetention    = 30
+	// BETTBOX-CUSTOM: 扩展保留天数上限至 90 天以完整覆盖“本月 + 上月”跨月查询，并增加网络接口维度上限。
+	trafficMaxRetention    = 90
 	trafficHostLimit       = 200
 	trafficSubLimit        = 20
 	trafficProcessLimit    = 100
 	trafficNodeLimit       = 100
 	trafficProfileLimit    = 50
 	trafficRuleLimit       = 100
+	trafficInterfaceLimit  = 20
 	trafficMaxSeriesDays   = 400
 	trafficDefaultQueryTop = 50
 )
@@ -53,28 +55,36 @@ type trafficEntry struct {
 	Hits    int64                   `json:"h,omitempty"`
 	Path    string                  `json:"p,omitempty"`
 	Subs    map[string]*trafficPair `json:"s,omitempty"`
+	// BETTBOX-CUSTOM: 子项请求数（子域名、策略下主机、接口下物理网卡），兼容旧 .dat gob 文件。
+	SubHits map[string]int64        `json:"sh,omitempty"`
 }
 
 type trafficDay struct {
-	Total     trafficPair              `json:"total"`
-	Proxy     trafficPair              `json:"proxy"`
-	Hours     [24]trafficPair          `json:"hours"`
-	Hosts     map[string]*trafficEntry `json:"hosts,omitempty"`
-	Processes map[string]*trafficEntry `json:"processes,omitempty"`
-	Nodes     map[string]*trafficEntry `json:"nodes,omitempty"`
-	Profiles  map[string]*trafficEntry `json:"profiles,omitempty"`
-	Rules     map[string]*trafficEntry `json:"rules,omitempty"`
+	Total      trafficPair              `json:"total"`
+	Proxy      trafficPair              `json:"proxy"`
+	// BETTBOX-CUSTOM: 独立请求计数、每小时请求计数与网络接口维度统计。
+	Hits       int64                    `json:"hits,omitempty"`
+	Hours      [24]trafficPair          `json:"hours"`
+	HourHits   [24]int64                `json:"hour-hits,omitempty"`
+	Hosts      map[string]*trafficEntry `json:"hosts,omitempty"`
+	Processes  map[string]*trafficEntry `json:"processes,omitempty"`
+	Nodes      map[string]*trafficEntry `json:"nodes,omitempty"`
+	Profiles   map[string]*trafficEntry `json:"profiles,omitempty"`
+	Rules      map[string]*trafficEntry `json:"rules,omitempty"`
+	Interfaces map[string]*trafficEntry `json:"interfaces,omitempty"`
 }
 
 type trafficConnKey struct {
-	host    string
-	domain  string
-	process string
-	path    string
-	node    string
-	profile string
-	rule    string
-	direct  bool
+	host       string
+	domain     string
+	process    string
+	path       string
+	node       string
+	profile    string
+	rule       string
+	ifaceGroup string
+	ifaceRaw   string
+	direct     bool
 }
 
 type trafficConn struct {
@@ -109,6 +119,9 @@ type TrafficStatsQuery struct {
 	End   string `json:"end"`
 	Top   int    `json:"top"`
 	Host  string `json:"host"`
+	// BETTBOX-CUSTOM: 支持按 host / policy(node) / interface / process 维度下钻查询。
+	Dimension string `json:"dimension,omitempty"`
+	Target    string `json:"target,omitempty"`
 }
 
 type TrafficStatsItem struct {
@@ -124,21 +137,26 @@ type TrafficStatsPoint struct {
 	Label string `json:"label"`
 	Up    int64  `json:"up"`
 	Down  int64  `json:"down"`
+	// BETTBOX-CUSTOM: 每个时间桶的请求数。
+	Hits  int64  `json:"hits,omitempty"`
 }
 
 type TrafficStatsResult struct {
-	Up        int64               `json:"up"`
-	Down      int64               `json:"down"`
-	ProxyUp   int64               `json:"proxy-up"`
-	ProxyDown int64               `json:"proxy-down"`
-	Series    []TrafficStatsPoint `json:"series"`
-	Hosts     []TrafficStatsItem  `json:"hosts"`
-	Processes []TrafficStatsItem  `json:"processes"`
-	Nodes     []TrafficStatsItem  `json:"nodes"`
-	Profiles  []TrafficStatsItem  `json:"profiles"`
-	Rules     []TrafficStatsItem  `json:"rules"`
-	RuleHits  int64               `json:"rule-hits"`
-	Since     string              `json:"since"`
+	Up         int64               `json:"up"`
+	Down       int64               `json:"down"`
+	ProxyUp    int64               `json:"proxy-up"`
+	ProxyDown  int64               `json:"proxy-down"`
+	// BETTBOX-CUSTOM: 时间段总请求数与网络接口分组排行。
+	Hits       int64               `json:"hits"`
+	Series     []TrafficStatsPoint `json:"series"`
+	Hosts      []TrafficStatsItem  `json:"hosts"`
+	Processes  []TrafficStatsItem  `json:"processes"`
+	Nodes      []TrafficStatsItem  `json:"nodes"`
+	Profiles   []TrafficStatsItem  `json:"profiles"`
+	Rules      []TrafficStatsItem  `json:"rules"`
+	Interfaces []TrafficStatsItem  `json:"interfaces"`
+	RuleHits   int64               `json:"rule-hits"`
+	Since      string              `json:"since"`
 }
 
 var (
@@ -167,10 +185,15 @@ func ConfigureTrafficStats(options state.TrafficStatsOptions, profile string) {
 }
 
 func ObserveTrafficTracker(info *statistic.TrackerInfo) {
+	ObserveTrafficTrackerEvent(info, true)
+}
+
+// BETTBOX-CUSTOM: 区分连接 Join(closed=false) 与 Leave(closed=true)，避免同一连接被重复计请求数或重复累加初始字节。
+func ObserveTrafficTrackerEvent(info *statistic.TrackerInfo, closed bool) {
 	if info == nil || !trafficStats.enabled.Load() {
 		return
 	}
-	trafficStats.observe(info.UUID.String(), info, true)
+	trafficStats.observe(info.UUID.String(), info, closed)
 }
 
 func FlushTrafficStats() {
@@ -403,6 +426,8 @@ func (c *trafficCollector) connKey(info *statistic.TrackerInfo) trafficConnKey {
 		key.node = info.Chain[0]
 	}
 	key.rule = trafficRuleName(info.Rule, info.RulePayload)
+	// BETTBOX-CUSTOM: 解析出站真实网络接口及其分组。
+	key.ifaceGroup, key.ifaceRaw = resolveTrafficInterface(info)
 	metadata := info.Metadata
 	if metadata == nil {
 		return key
@@ -474,10 +499,44 @@ func (c *trafficCollector) touchDayLocked(now time.Time) *trafficDay {
 }
 
 func (c *trafficCollector) recordHitLocked(key trafficConnKey) {
-	if !c.options.Detail || key.rule == "" {
+	now := c.localNow()
+	day := c.touchDayLocked(now)
+	// BETTBOX-CUSTOM: 为总览及主机/策略/网络接口/进程/配置/规则维度统一累计独立请求次数。
+	day.Hits++
+	day.HourHits[now.Hour()]++
+	if !c.options.Detail {
 		return
 	}
-	addTrafficRule(c.touchDayLocked(c.localNow()), key, 1, 0, 0)
+	if key.domain != "" {
+		entry := addTrafficEntryHit(&day.Hosts, key.domain, 1, trafficHostLimit)
+		if key.host != "" && key.host != key.domain {
+			addTrafficSubHit(entry, key.host, 1)
+		}
+	}
+	if key.process != "" {
+		entry := addTrafficEntryHit(&day.Processes, key.process, 1, trafficProcessLimit)
+		if key.path != "" {
+			entry.Path = key.path
+		}
+	}
+	if key.node != "" {
+		entry := addTrafficEntryHit(&day.Nodes, key.node, 1, trafficNodeLimit)
+		if key.domain != "" {
+			addTrafficSubHit(entry, key.domain, 1)
+		}
+	}
+	if key.profile != "" {
+		addTrafficEntryHit(&day.Profiles, key.profile, 1, trafficProfileLimit)
+	}
+	if key.ifaceGroup != "" {
+		entry := addTrafficEntryHit(&day.Interfaces, key.ifaceGroup, 1, trafficInterfaceLimit)
+		if key.ifaceRaw != "" {
+			addTrafficSubHit(entry, key.ifaceRaw, 1)
+		}
+	}
+	if key.rule != "" {
+		addTrafficRule(day, key, 1, 0, 0)
+	}
 }
 
 func (c *trafficCollector) recordLocked(key trafficConnKey, up, down int64) {
@@ -493,14 +552,8 @@ func (c *trafficCollector) recordLocked(key trafficConnKey, up, down int64) {
 	}
 	if key.domain != "" {
 		entry := addTrafficEntry(&day.Hosts, key.domain, up, down, trafficHostLimit)
-		if key.host != key.domain {
-			if entry.Subs == nil {
-				entry.Subs = map[string]*trafficPair{}
-			}
-			addTrafficPair(entry.Subs, key.host, up, down)
-			if len(entry.Subs) > trafficSubLimit+trafficSubLimit/4 {
-				pruneTrafficPairs(entry.Subs, trafficSubLimit)
-			}
+		if key.host != "" && key.host != key.domain {
+			addTrafficSubTraffic(entry, key.host, up, down)
 		}
 	}
 	if key.process != "" {
@@ -510,14 +563,94 @@ func (c *trafficCollector) recordLocked(key trafficConnKey, up, down int64) {
 		}
 	}
 	if key.node != "" {
-		addTrafficEntry(&day.Nodes, key.node, up, down, trafficNodeLimit)
+		entry := addTrafficEntry(&day.Nodes, key.node, up, down, trafficNodeLimit)
+		if key.domain != "" {
+			addTrafficSubTraffic(entry, key.domain, up, down)
+		}
 	}
 	if key.profile != "" {
 		addTrafficEntry(&day.Profiles, key.profile, up, down, trafficProfileLimit)
 	}
+	if key.ifaceGroup != "" {
+		entry := addTrafficEntry(&day.Interfaces, key.ifaceGroup, up, down, trafficInterfaceLimit)
+		if key.ifaceRaw != "" {
+			addTrafficSubTraffic(entry, key.ifaceRaw, up, down)
+		}
+	}
 	if key.rule != "" {
 		addTrafficRule(day, key, 0, up, down)
 	}
+}
+
+func addTrafficEntryHit(entries *map[string]*trafficEntry, name string, hits int64, limit int) *trafficEntry {
+	if *entries == nil {
+		*entries = map[string]*trafficEntry{}
+	}
+	entry := (*entries)[name]
+	if entry == nil {
+		entry = &trafficEntry{}
+		(*entries)[name] = entry
+	}
+	entry.Hits += hits
+	if len(*entries) > limit+limit/4 {
+		pruneTrafficEntriesByKeeping(*entries, limit, trafficEntryTraffic, name)
+		if kept := (*entries)[name]; kept != nil {
+			return kept
+		}
+		return &trafficEntry{}
+	}
+	return entry
+}
+
+func addTrafficSubHit(entry *trafficEntry, sub string, hits int64) {
+	if entry.Subs == nil {
+		entry.Subs = map[string]*trafficPair{}
+	}
+	if entry.Subs[sub] == nil {
+		entry.Subs[sub] = &trafficPair{}
+	}
+	if entry.SubHits == nil {
+		entry.SubHits = map[string]int64{}
+	}
+	entry.SubHits[sub] += hits
+	if len(entry.Subs) > trafficSubLimit+trafficSubLimit/4 {
+		pruneTrafficSubEntries(entry, trafficSubLimit)
+	}
+}
+
+func addTrafficSubTraffic(entry *trafficEntry, sub string, up, down int64) {
+	if entry.Subs == nil {
+		entry.Subs = map[string]*trafficPair{}
+	}
+	addTrafficPair(entry.Subs, sub, up, down)
+	if len(entry.Subs) > trafficSubLimit+trafficSubLimit/4 {
+		pruneTrafficSubEntries(entry, trafficSubLimit)
+	}
+}
+
+func pruneTrafficSubEntries(entry *trafficEntry, limit int) {
+	if entry == nil || entry.Subs == nil {
+		return
+	}
+	keys := sortedTrafficKeys(entry.Subs, func(p *trafficPair) int64 { return p.sum() })
+	if len(keys) <= limit {
+		return
+	}
+	others := entry.Subs[""]
+	if others == nil {
+		others = &trafficPair{}
+	}
+	for _, key := range keys[limit:] {
+		others.add(entry.Subs[key][0], entry.Subs[key][1])
+		delete(entry.Subs, key)
+		if entry.SubHits != nil {
+			if h := entry.SubHits[key]; h > 0 {
+				entry.SubHits[""] += h
+			}
+			delete(entry.SubHits, key)
+		}
+	}
+	entry.Subs[""] = others
 }
 
 func addTrafficRule(day *trafficDay, key trafficConnKey, hits, up, down int64) {
@@ -590,6 +723,10 @@ func trafficEntryHits(entry *trafficEntry) int64 {
 }
 
 func pruneTrafficEntriesBy(entries map[string]*trafficEntry, limit int, weight func(*trafficEntry) int64) {
+	pruneTrafficEntriesByKeeping(entries, limit, weight, "")
+}
+
+func pruneTrafficEntriesByKeeping(entries map[string]*trafficEntry, limit int, weight func(*trafficEntry) int64, keep string) {
 	keys := sortedTrafficKeys(entries, weight)
 	if len(keys) <= limit {
 		return
@@ -599,6 +736,9 @@ func pruneTrafficEntriesBy(entries map[string]*trafficEntry, limit int, weight f
 		others = &trafficEntry{}
 	}
 	for _, key := range keys[limit:] {
+		if keep != "" && key == keep {
+			continue
+		}
 		others.Traffic.add(entries[key].Traffic[0], entries[key].Traffic[1])
 		others.Hits += entries[key].Hits
 		delete(entries, key)
@@ -606,32 +746,21 @@ func pruneTrafficEntriesBy(entries map[string]*trafficEntry, limit int, weight f
 	entries[""] = others
 }
 
-func pruneTrafficPairs(pairs map[string]*trafficPair, limit int) {
-	keys := sortedTrafficKeys(pairs, func(p *trafficPair) int64 { return p.sum() })
-	if len(keys) <= limit {
-		return
-	}
-	others := pairs[""]
-	if others == nil {
-		others = &trafficPair{}
-	}
-	for _, key := range keys[limit:] {
-		others.add(pairs[key][0], pairs[key][1])
-		delete(pairs, key)
-	}
-	pairs[""] = others
-}
-
 func pruneTrafficDay(day *trafficDay) {
 	pruneTrafficEntriesBy(day.Hosts, trafficHostLimit, trafficEntryTraffic)
 	for _, entry := range day.Hosts {
-		if entry.Subs != nil {
-			pruneTrafficPairs(entry.Subs, trafficSubLimit)
-		}
+		pruneTrafficSubEntries(entry, trafficSubLimit)
 	}
 	pruneTrafficEntriesBy(day.Processes, trafficProcessLimit, trafficEntryTraffic)
 	pruneTrafficEntriesBy(day.Nodes, trafficNodeLimit, trafficEntryTraffic)
+	for _, entry := range day.Nodes {
+		pruneTrafficSubEntries(entry, trafficSubLimit)
+	}
 	pruneTrafficEntriesBy(day.Profiles, trafficProfileLimit, trafficEntryTraffic)
+	pruneTrafficEntriesBy(day.Interfaces, trafficInterfaceLimit, trafficEntryTraffic)
+	for _, entry := range day.Interfaces {
+		pruneTrafficSubEntries(entry, trafficSubLimit)
+	}
 	pruneTrafficEntriesBy(day.Rules, trafficRuleLimit, trafficEntryHits)
 }
 
@@ -755,6 +884,7 @@ type trafficAggregate struct {
 	hits    int64
 	path    string
 	subs    map[string]*trafficPair
+	subHits map[string]int64
 }
 
 func mergeTrafficEntries(target map[string]*trafficAggregate, entries map[string]*trafficEntry) {
@@ -781,6 +911,21 @@ func mergeTrafficEntries(target map[string]*trafficAggregate, entries map[string
 			}
 			addTrafficPair(aggregate.subs, sub, pair[0], pair[1])
 		}
+		for sub, hits := range entry.SubHits {
+			if sub == "" || hits <= 0 {
+				continue
+			}
+			if aggregate.subs == nil {
+				aggregate.subs = map[string]*trafficPair{}
+			}
+			if aggregate.subs[sub] == nil {
+				aggregate.subs[sub] = &trafficPair{}
+			}
+			if aggregate.subHits == nil {
+				aggregate.subHits = map[string]int64{}
+			}
+			aggregate.subHits[sub] += hits
+		}
 	}
 }
 
@@ -793,7 +938,21 @@ func trafficAggregateHits(aggregate *trafficAggregate) int64 {
 }
 
 func topTrafficItems(aggregates map[string]*trafficAggregate, top int, subTop int, weight func(*trafficAggregate) int64) []TrafficStatsItem {
-	keys := sortedTrafficKeys(aggregates, weight)
+	keys := make([]string, 0, len(aggregates))
+	for key := range aggregates {
+		if key != "" {
+			keys = append(keys, key)
+		}
+	}
+	slices.SortFunc(keys, func(a, b string) int {
+		if c := cmp.Compare(weight(aggregates[b]), weight(aggregates[a])); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(aggregates[b].hits, aggregates[a].hits); c != 0 {
+			return c
+		}
+		return strings.Compare(a, b)
+	})
 	if top > 0 && len(keys) > top {
 		keys = keys[:top]
 	}
@@ -808,13 +967,32 @@ func topTrafficItems(aggregates map[string]*trafficAggregate, top int, subTop in
 			Path: aggregate.path,
 		}
 		if subTop > 0 && len(aggregate.subs) > 0 {
-			subKeys := sortedTrafficKeys(aggregate.subs, func(p *trafficPair) int64 { return p.sum() })
+			subKeys := make([]string, 0, len(aggregate.subs))
+			for sub := range aggregate.subs {
+				if sub != "" {
+					subKeys = append(subKeys, sub)
+				}
+			}
+			slices.SortFunc(subKeys, func(a, b string) int {
+				if c := cmp.Compare(aggregate.subs[b].sum(), aggregate.subs[a].sum()); c != 0 {
+					return c
+				}
+				if c := cmp.Compare(aggregate.subHits[b], aggregate.subHits[a]); c != 0 {
+					return c
+				}
+				return strings.Compare(a, b)
+			})
 			if len(subKeys) > subTop {
 				subKeys = subKeys[:subTop]
 			}
 			for _, sub := range subKeys {
 				pair := aggregate.subs[sub]
-				item.Subs = append(item.Subs, TrafficStatsItem{Name: sub, Up: pair[0], Down: pair[1]})
+				item.Subs = append(item.Subs, TrafficStatsItem{
+					Name: sub,
+					Up:   pair[0],
+					Down: pair[1],
+					Hits: aggregate.subHits[sub],
+				})
 			}
 		}
 		items = append(items, item)
@@ -863,12 +1041,13 @@ func (c *trafficCollector) loadDays(keys []string) map[string]*trafficDay {
 func (c *trafficCollector) query(query TrafficStatsQuery) TrafficStatsResult {
 	c.sample()
 	result := TrafficStatsResult{
-		Series:    []TrafficStatsPoint{},
-		Hosts:     []TrafficStatsItem{},
-		Processes: []TrafficStatsItem{},
-		Nodes:     []TrafficStatsItem{},
-		Profiles:  []TrafficStatsItem{},
-		Rules:     []TrafficStatsItem{},
+		Series:     []TrafficStatsPoint{},
+		Hosts:      []TrafficStatsItem{},
+		Processes:  []TrafficStatsItem{},
+		Nodes:      []TrafficStatsItem{},
+		Profiles:   []TrafficStatsItem{},
+		Rules:      []TrafficStatsItem{},
+		Interfaces: []TrafficStatsItem{},
 	}
 	days := trafficDays(query.Start, query.End)
 	loaded := c.loadDays(days)
@@ -881,7 +1060,7 @@ func (c *trafficCollector) query(query TrafficStatsQuery) TrafficStatsResult {
 		}
 	}
 	for key, day := range c.days {
-		if day.Total.sum() > 0 && (result.Since == "" || key < result.Since) {
+		if (day.Total.sum() > 0 || day.Hits > 0) && (result.Since == "" || key < result.Since) {
 			result.Since = key
 		}
 	}
@@ -898,7 +1077,10 @@ func (c *trafficCollector) query(query TrafficStatsQuery) TrafficStatsResult {
 		return readTrafficDay(c.dayFile(key))
 	}
 	if query.Host != "" {
-		return queryTrafficHost(result, days, query.Host, dayOf)
+		return queryTrafficDetail(result, days, "host", query.Host, dayOf)
+	}
+	if query.Dimension != "" && query.Target != "" {
+		return queryTrafficDetail(result, days, query.Dimension, query.Target, dayOf)
 	}
 	top := query.Top
 	if top <= 0 {
@@ -909,6 +1091,7 @@ func (c *trafficCollector) query(query TrafficStatsQuery) TrafficStatsResult {
 	nodes := map[string]*trafficAggregate{}
 	profiles := map[string]*trafficAggregate{}
 	rules := map[string]*trafficAggregate{}
+	interfaces := map[string]*trafficAggregate{}
 	for _, key := range days {
 		day := dayOf(key)
 		if day == nil {
@@ -921,14 +1104,16 @@ func (c *trafficCollector) query(query TrafficStatsQuery) TrafficStatsResult {
 		result.Down += day.Total[1]
 		result.ProxyUp += day.Proxy[0]
 		result.ProxyDown += day.Proxy[1]
+		result.Hits += day.Hits
 		if len(days) > 1 {
-			result.Series = append(result.Series, TrafficStatsPoint{Label: key, Up: day.Total[0], Down: day.Total[1]})
+			result.Series = append(result.Series, TrafficStatsPoint{Label: key, Up: day.Total[0], Down: day.Total[1], Hits: day.Hits})
 		}
 		mergeTrafficEntries(hosts, day.Hosts)
 		mergeTrafficEntries(processes, day.Processes)
 		mergeTrafficEntries(nodes, day.Nodes)
 		mergeTrafficEntries(profiles, day.Profiles)
 		mergeTrafficEntries(rules, day.Rules)
+		mergeTrafficEntries(interfaces, day.Interfaces)
 		for _, entry := range day.Rules {
 			result.RuleHits += entry.Hits
 		}
@@ -938,7 +1123,7 @@ func (c *trafficCollector) query(query TrafficStatsQuery) TrafficStatsResult {
 		for hour := range 24 {
 			point := TrafficStatsPoint{Label: strconv.Itoa(hour)}
 			if day != nil {
-				point.Up, point.Down = day.Hours[hour][0], day.Hours[hour][1]
+				point.Up, point.Down, point.Hits = day.Hours[hour][0], day.Hours[hour][1], day.HourHits[hour]
 			}
 			result.Series = append(result.Series, point)
 		}
@@ -948,30 +1133,53 @@ func (c *trafficCollector) query(query TrafficStatsQuery) TrafficStatsResult {
 	result.Nodes = topTrafficItems(nodes, top, 0, trafficAggregateTraffic)
 	result.Profiles = topTrafficItems(profiles, top, 0, trafficAggregateTraffic)
 	result.Rules = topTrafficItems(rules, top, 0, trafficAggregateHits)
+	result.Interfaces = topTrafficItems(interfaces, top, 0, trafficAggregateTraffic)
 	return result
 }
 
-func queryTrafficHost(result TrafficStatsResult, days []string, host string, dayOf func(string) *trafficDay) TrafficStatsResult {
+func queryTrafficDetail(result TrafficStatsResult, days []string, dimension string, target string, dayOf func(string) *trafficDay) TrafficStatsResult {
+	dim := strings.ToLower(strings.TrimSpace(dimension))
 	aggregates := map[string]*trafficAggregate{}
 	for _, key := range days {
 		var entry *trafficEntry
 		if day := dayOf(key); day != nil {
-			entry = day.Hosts[host]
+			switch dim {
+			case "host", "hosts":
+				entry = day.Hosts[target]
+			case "node", "nodes", "policy", "policies":
+				entry = day.Nodes[target]
+			case "interface", "interfaces":
+				entry = day.Interfaces[target]
+			case "process", "processes":
+				entry = day.Processes[target]
+			}
 		}
 		if entry != nil {
-			mergeTrafficEntries(aggregates, map[string]*trafficEntry{host: entry})
+			mergeTrafficEntries(aggregates, map[string]*trafficEntry{target: entry})
 		}
 		if len(days) > 1 {
 			point := TrafficStatsPoint{Label: key}
 			if entry != nil {
-				point.Up, point.Down = entry.Traffic[0], entry.Traffic[1]
+				point.Up, point.Down, point.Hits = entry.Traffic[0], entry.Traffic[1], entry.Hits
 			}
 			result.Series = append(result.Series, point)
 		}
 	}
-	if aggregate := aggregates[host]; aggregate != nil {
-		result.Up, result.Down = aggregate.traffic[0], aggregate.traffic[1]
+	if aggregate := aggregates[target]; aggregate != nil {
+		result.Up, result.Down, result.Hits = aggregate.traffic[0], aggregate.traffic[1], aggregate.hits
 	}
-	result.Hosts = topTrafficItems(aggregates, 1, 50, trafficAggregateTraffic)
+	items := topTrafficItems(aggregates, 1, 50, trafficAggregateTraffic)
+	switch dim {
+	case "host", "hosts":
+		result.Hosts = items
+	case "node", "nodes", "policy", "policies":
+		result.Nodes = items
+	case "interface", "interfaces":
+		result.Interfaces = items
+	case "process", "processes":
+		result.Processes = items
+	default:
+		result.Hosts = items
+	}
 	return result
 }

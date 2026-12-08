@@ -288,7 +288,7 @@
 ### 网络面板
 
 - macOS、Windows 和 Linux 导航保留一个“面板”tab，点击以同一可执行文件的 `--network-panel` 参数启动独立进程；Windows Runner 为面板使用独立原生窗口标题并跳过主窗口单实例激活，确保第二进程能进入 Dart 面板入口；面板使用专属 Dock/任务栏图标，关闭面板不影响主窗口，主进程退出或管道断开时自动关闭面板。
-- 桌面导航与 Android“更多”保留上游请求、连接和日志入口，只额外增加自定义面板；Android“更多 → 查看”新增“网络面板”二级页，并显示“查看网络请求、连接和流量信息”副标题，进入后在面板内部切换最近请求、活动连接、DNS、日志和 Sub-Store 五个 tab。桌面自定义 tab 使用“面板”，其他自定义入口使用“网络面板”，首页上游“在线面板”继续保留。
+- 桌面导航与 Android“更多”保留上游请求、连接和日志入口，只额外增加自定义面板；Android“更多 → 查看”新增“网络面板”二级页，并显示“查看网络请求、连接和流量信息”副标题，进入后在面板内部切换最近请求、活动连接、流量统计、DNS、日志和 Sub-Store 六个 tab。桌面自定义 tab 使用“面板”，其他自定义入口使用“网络面板”，首页上游“在线面板”继续保留。
 - 独立面板进程不初始化 Mihomo、单例锁或托盘，通过 `ExternalControl` 本地 UDS/TCP 通道读取请求、连接和日志并执行清理/断连；请求与日志变更使用持久订阅主动通知，事件刷新限制为 250 ms。
 - 面板宿主与移动端内嵌面板独立持有请求/日志推送订阅，`ClashCore` 按订阅者集合管理；上游请求页/日志页关闭或进入后台只释放自身订阅，不能停掉面板流。核心重新初始化时恢复仍存在的订阅；面板初次读取同时回填核心历史，内嵌面板回填失败记录日志且不产生未捕获异常，清除操作同步清理核心与 Dart 状态，避免旧数据回流。
 - 主程序在 Core 初始化前启动 `ExternalControl`，即使 Core 启动失败也能让独立面板连接并展示明确的“主程序未运行或尚未完成启动”状态，不再直接暴露英文 `Bettbox is not running`。
@@ -298,7 +298,9 @@
 - 2026-10-22 请求和活动连接列表增加排序菜单，支持默认、下载速度、上传速度、累计总流量、累计上传流量、累计下载流量、最后活跃和创建时间，并可为显式指标切换降序/升序；默认排序固定为活动连接优先，再按实时总速度、累计总流量和最后活跃降序。两页均以 250 ms 刷新活动连接快照，活动记录同时显示累计上下行流量与实时速率，历史记录显示累计上下行流量。
 - 2026-10-22 内核在 TCP/UDP 出站拨号前发布稳定 UUID 的 pending 请求，成功后沿用同一 UUID 原位更新为已连接，失败后保留错误终态；因此最近请求可显示“建立中”，并可在详情查看拨号失败事件。
 - DNS 页由当前生效配置读取 `default-nameserver / nameserver / fallback / proxy-server-nameserver / direct-nameserver / nameserver-policy / hosts`，并合并系统 Hosts、运行缓存、Fake-IP 与出站节点 DNS；支持同时清理 DNS 缓存和 Fake-IP。
-- 不再提供信息价值有限的设备与流量统计子页面；请求和连接列表仍保留单条记录的实时速率、累计上传下载和连接详情。
+- 2026-12-08 网络面板新增「流量统计」页（`MonitorPage.traffic`，`lib/views/network_monitor_traffic.dart`）：参考 Surge 流量用量交互，按「今天 / 本月 / 上月」三个时间段与「主机 / 策略 / 网络接口」三个维度统计总流量、下载、上传与独立请求数，顶部卡片提供时间段/分组胶囊切换与设置/清空菜单，汇总卡片提供总流量、代理/直连占比与分时/每日交互趋势柱状图，排行每行显示图标/站点图标/国旗徽章/网络接口图标、请求数、总流量与 `↓/↑` 明细，点击可下钻查看子域名、策略关联主机、底层物理/虚拟网卡明细与每日趋势，并支持一键跳转「最近请求」页自动筛选。桌面独立面板经 `ExternalControl` 新增 `trafficStats / clearTrafficStats / trafficStatsConfig / updateTrafficStatsConfig` 与主进程通信。
+- 2026-12-08 内核流量采集增强与重复计数修复（`core/hub.go`、`core/toolbox/traffic_stats.go`、`core/toolbox/traffic_interface.go`、`lib/models/traffic_stats.dart`）：`DefaultRequestNotify` 按活跃表区分 `Join(closed=false)` 与 `Leave(closed=true)` 并跳过拨号前 pending 通知，彻底修复连接建连/采样/关闭被重复计请求数与重复累加初始上传字节的缺陷；保留期上限扩展至 90 天（选项 `7/14/30/62/90` 天，新配置默认开启并保留 62 天以完整覆盖本月+上月），旧 `.dat` gob 文件完全向后兼容；新增 `Interfaces` 维度基于真实出站 socket 本地 IP 反查系统网卡并按 `Wi-Fi / Ethernet`、`蜂窝网络`、`VPN / 隧道`、`本地回环`、`其他接口` 归类（带 5 秒默认网卡缓存，`REJECT` 连接不污染物理接口）；为总览、主机/子域名、策略/关联主机、接口/底层网卡统一记录真实请求数 `Hits` 并保护新写入条目不被零字节剪枝误删。
+- 2026-12-08 网络面板全面审查与修复：统一由视图层按单调序号 `_connectionsSeq` 计算实时速率，消除 `snapshot` 与 `connectionsSnapshot` 双源竞争导致的速率跳变；修复空闲活跃连接每 250 ms 被伪造推进为当前时间的「最后活跃」假数据；`monitorMethodName` 区分 TCP/UDP 443（`QUIC` / `HTTPS`）与 TCP/UDP 80；`monitorTrackerStatus` 精确匹配 `REJECT / REJECT-DROP` 避免误杀策略名，已观测关闭的 pending 记录不再永久卡在「建立中」；`monitorRuntimeDnsEntries` 按时间戳保留最新解析记录，DNS 侧栏与移动端筛选补齐「出站节点」，文案诚实标明「近期观测解析记录」；「最近请求」页侧栏与主列表统一合并实时连接并显示分组数量徽章；全桌面平台统一展示进程图标（不再仅限 macOS）；详情页补齐入站类型、嗅探域名、总流量与完整策略链，已结束连接隐藏无意义的 `0 B/s` 实时速率，修复 `_flowTitleWidth` 中 `TextPainter` 未释放的泄漏；移动端详情页经 `_detailSyncNotifier` 实时同步状态与流量；桌面端任意窗口宽度保留搜索框（含清空按钮并覆盖完整策略链/进程路径/出站地址/嗅探域名），活动连接页仅对仍活跃连接显示「关闭当前连接」，桌面列表右键菜单补齐复制目标、复制详情与关闭连接。
 - 日志页按实际级别分类；Sub-Store 页支持凭据历史、固定规则读取/新增/修改/删除/拖动排序，保存前重新读取远端脚本并仅替换 `BETTBOX_CUSTOM_RULES`。
 - 选中请求或连接后展开可拖动详情，区分客户端、目标、Fake-IP、实际出站本地/远端地址、GeoIP/ASN 和完整策略链；macOS 通过 `NSWorkspace` 读取进程图标，并发请求合并且复用历史 `.app` 路径。
 - 上游请求/连接列表接入桌面进程图标；macOS 继续支持按进程名查找、并发合并和 120 ms 后补取，保留面板复用的公开 `ProcessIcon(processPath:, size:)` 接口。接入上游桌面文件图标串行加载、缓存淘汰时释放图片以及按 DNS/进程路径选择占位图标，其他桌面平台使用上游文件图标服务。相关回归为 `test/common/process_icon_test.dart`、`test/views/connection/process_icon_test.dart` 与 `test/views/network_monitor_test.dart`。
@@ -309,7 +311,7 @@
 - 2026-10-22 回归范围：面板数据单测覆盖实时速度计算与合并、八种排序及升/降序、最后活跃/未知时间、时长未知和 pending 状态；核心 `constant / tunnel / tunnel/statistic`、应用包装层 `go test ./...` 及私有内核 `transport/snell / adapter/outbound / component/dialer / component/dhcp / config / constant / dns / listener/sing_tun / tunnel / tunnel/statistic` 均通过。当前机器没有 Flutter SDK，面板 test 已加入 `custom-build.yml` 的 macOS 回归步骤，由正式构建补跑；独立 Dart 静态检查仍需在具备 Flutter 的环境执行。
 - 2026-10-16 修复验证：586 项 Flutter 全量回归、静态检查、核心包装层及两套核心的相关 Go 测试通过；实际构建核心以无显式引导 DNS 的隔离配置验证 DIRECT HTTPS 成功，核心返回请求历史与 DNS/规则/出站/socket 事件，连接结束后 ID 不重复，清空后历史为空。尚未用新安装包完成桌面界面实机验收。
 - 2026-11-07 面板日志时间：上游 2560f8eb（1.19.6 起）把 `Log` 的 `dateTime` 字符串字段改为 `time`（`toJson` 输出 ISO），面板 `MonitorLog.fromJson` 仍读 `dateTime`，日志时间一直为空。`NetworkMonitorSnapshotReader.read` 序列化日志时补 `dateTime: log.dateTime`（本地 `年-月-日 时:分:秒.毫秒`，与日志页一致）；`MonitorLog.fromJson` 缺 `dateTime` 时用 `_monitorLogTime` 解析 `time`，防止以后字段再变。回归：`test/views/network_monitor_test.dart`「面板日志显示本地日期时间」。
-- 代码位于 `lib/views/network_monitor*.dart`、`lib/common/window.dart`、`lib/common/external_control.dart`、`lib/common/navigation.dart`、`lib/views/network_monitor_navigation.dart`、`lib/enum/enum.dart`、`lib/widgets/google_bottom_nav_bar.dart` 和 `lib/common/tray.dart`；回归测试为 `test/views/network_monitor_test.dart`、`core/Clash.Meta/tunnel/statistic/manager_notify_test.go` 及私有内核 `constant / dns / tunnel / tunnel/statistic` 测试。
+- 代码位于 `lib/views/network_monitor*.dart`、`lib/common/window.dart`、`lib/common/external_control.dart`、`lib/common/navigation.dart`、`lib/views/network_monitor_navigation.dart`、`lib/models/traffic_stats.dart`、`lib/clash/core.dart`、`core/hub.go`、`core/toolbox/traffic_stats.go`、`core/toolbox/traffic_interface.go`、`lib/enum/enum.dart`、`lib/widgets/google_bottom_nav_bar.dart` 和 `lib/common/tray.dart`；回归测试为 `test/views/network_monitor_test.dart`（43 项，含 320px 超窄屏与 1280px 宽屏 Widget 渲染及 leak_tracker 验证）、`core/toolbox/traffic_stats_test.go`（16 项）、`core/Clash.Meta/tunnel/statistic/manager_notify_test.go` 及私有内核回归。
 
 ### 统一启停交互
 

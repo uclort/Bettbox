@@ -883,15 +883,25 @@ class ClashCore {
     await clashInterface.toolboxInvoke(ActionMethod.cancelMrsLookup);
   }
 
+  // BETTBOX-CUSTOM: 支持按 dimension / target 下钻查询主机、策略、网络接口统计明细。
   Future<TrafficStatsResult> getTrafficStats({
     required String start,
     required String end,
     int top = 50,
     String host = '',
+    String dimension = '',
+    String target = '',
   }) async => TrafficStatsResult.fromJson(
     await _toolboxJson(
       ActionMethod.getTrafficStats,
-      data: json.encode({'start': start, 'end': end, 'top': top, 'host': host}),
+      data: json.encode({
+        'start': start,
+        'end': end,
+        'top': top,
+        'host': host,
+        if (dimension.isNotEmpty) 'dimension': dimension,
+        if (target.isNotEmpty) 'target': target,
+      }),
     ),
   );
 
