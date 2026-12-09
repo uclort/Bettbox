@@ -500,7 +500,9 @@ class NetworkMonitorSnapshotReader {
     final connections = await clashCore.getConnections();
     return {
       'requests': requests.map(monitorTrackerToJson).toList(),
-      'connections': connections.map(monitorTrackerToJson).toList(),
+      'connections': (connections ?? const <TrackerInfo>[])
+          .map(monitorTrackerToJson)
+          .toList(),
       // BETTBOX-CUSTOM: 上游 Log 改为 `time`（ISO），面板按 `dateTime` 显示本地日期时间（含毫秒）。
       'logs': logs
           .map((log) => {...log.toJson(), 'dateTime': log.dateTime})

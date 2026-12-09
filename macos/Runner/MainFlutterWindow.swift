@@ -7,6 +7,7 @@ import window_ext
 class MainFlutterWindow: NSWindow {
     private var appMethodChannel: FlutterMethodChannel?
     private var systemDidWakeObserver: NSObjectProtocol?
+    private var appearanceObservation: NSKeyValueObservation?
 
     override func awakeFromNib() {
         let flutterViewController = FlutterViewController()
@@ -38,6 +39,8 @@ class MainFlutterWindow: NSWindow {
         setupAppMethodChannel(flutterViewController: flutterViewController)
         setupSystemWakeNotification()
 
+        observeAppearance(flutterViewController.engine)
+
         RegisterGeneratedPlugins(registry: flutterViewController)
 
         if isNetworkPanel {
@@ -51,7 +54,32 @@ class MainFlutterWindow: NSWindow {
     deinit {
         if let observer = systemDidWakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
+    }
 
+    private func observeAppearance(_ engine: FlutterEngine) {
+        let channel = FlutterBasicMessageChannel(
+            name: "flutter/settings", binaryMessenger: engine.binaryMessenger,
+            codec: FlutterJSONMessageCodec.sharedInstance()
+        )
+        appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak engine] app, _ in
+            if let engine {
+                DistributedNotificationCenter.default().removeObserver(
+                    engine,
+                    name: NSNotification.Name("AppleInterfaceThemeChangedNotification"),
+                    object: nil
+                )
+            }
+            let isDark = app.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            let hourFormat =
+                DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
+            DispatchQueue.main.async {
+                channel.sendMessage([
+                    "platformBrightness": isDark ? "dark" : "light",
+                    "textScaleFactor": 1.0,
+                    "alwaysUse24HourFormat": !hourFormat.contains("a"),
+                ])
+            }
         }
     }
 

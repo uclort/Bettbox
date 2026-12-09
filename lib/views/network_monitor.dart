@@ -367,9 +367,8 @@ class _NetworkMonitorHostState extends ConsumerState<NetworkMonitorHost> {
       case 'snapshot':
         return _snapshot();
       case 'connectionsSnapshot':
-        return (await clashCore.getConnections())
-            .map(monitorTrackerToJson)
-            .toList();
+        final connections = await clashCore.getConnections();
+        return connections?.map(monitorTrackerToJson).toList();
       case 'dnsSnapshot':
         return _readMonitorDnsSnapshot(ref);
       case 'countryCode':

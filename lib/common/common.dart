@@ -55,6 +55,7 @@ export 'tray.dart';
 export 'tray_selection.dart';
 export 'ui_manager.dart';
 export 'utils.dart';
+export 'wallpaper.dart';
 export 'window.dart';
 export 'media_unlock_checker.dart';
 export 'speed_test_store.dart';

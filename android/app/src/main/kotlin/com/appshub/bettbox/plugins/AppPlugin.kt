@@ -38,6 +38,7 @@ import com.appshub.bettbox.models.Package
 import com.appshub.bettbox.services.AppUpdateDownloadService
 import com.appshub.bettbox.widget.HomeWidgets
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -312,6 +313,15 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             "moveTaskToBack" -> {
                 activityRef?.get()?.moveTaskToBack(true)
                 result.success(true)
+            }
+            "exitApp" -> {
+                result.success(true)
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    FlutterEngineCache.getInstance().remove(MainActivity.MAIN_ENGINE_ID)
+                    GlobalState.flutterEngine = null
+                    activityRef?.get()?.finishAndRemoveTask()
+                    kotlin.system.exitProcess(0)
+                }
             }
             "notifyLowMemory" -> {
                 GlobalState.notifyLowMemory()

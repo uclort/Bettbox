@@ -534,6 +534,7 @@ func setupConfig(params *SetupParams) (global string, err error) {
 	currentProfileRouteExclude = prepared.profileRouteExclude // BETTBOX-CUSTOM: 订阅原始 route-exclude-address
 	geoDataLock.Unlock()
 	currentTunInet6 = prepared.tunInet6
+	rememberGroupNows(nil)
 	hub.ApplyConfig(currentConfig)
 	closeIdleOutbounds(oldProxies, oldProviders)
 	closeStaleWireGuards(oldProxies, oldProviders)
@@ -549,6 +550,10 @@ func setupConfig(params *SetupParams) (global string, err error) {
 	}
 	patchSelectGroup(selectedMap)
 	updateListeners()
+	storeAutoOverlays(params.Patch)
+	if isRunning {
+		activateAutoOverlays()
+	}
 	tryUnloadGeoData()
 	debug.FreeOSMemory()
 	schedulePermissionSync()

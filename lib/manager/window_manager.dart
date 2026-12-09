@@ -171,7 +171,9 @@ class _WindowContainerState extends ConsumerState<WindowManager>
   }
 
   @override
-  void onWindowFocus() {
+  void onWindowFocus() async {
+    super.onWindowFocus();
+    if (!(await window?.isVisible ?? false)) return;
     if (system.isMacOS) {
       // BETTBOX-CUSTOM: 异步隐藏/聚焦可能交错，恢复不能只依赖 backgroundMode。
       // 先取消旧暂停，再立即恢复帧回调，避免可见窗口仍停留在上一帧。
@@ -187,7 +189,6 @@ class _WindowContainerState extends ConsumerState<WindowManager>
       unawaited(globalState.resumeForegroundUpdates());
       unawaited(globalState.appController.syncWakelockIfNeeded());
     }
-    super.onWindowFocus();
   }
 
   @override

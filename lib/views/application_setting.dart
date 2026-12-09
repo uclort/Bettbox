@@ -125,11 +125,13 @@ class HiddenItem extends ConsumerWidget {
 
 class _StartSwitchDialog extends StatefulWidget {
   final StartSwitchStyle style;
+  final bool styleEnabled;
   final String? onLabel;
   final String? offLabel;
 
   const _StartSwitchDialog({
     required this.style,
+    required this.styleEnabled,
     required this.onLabel,
     required this.offLabel,
   });
@@ -211,6 +213,7 @@ class _StartSwitchDialogState extends State<_StartSwitchDialog> {
               ),
             ],
             selected: _style,
+            enabled: widget.styleEnabled,
             onSelected: (style) => setState(() => _style = style),
           ),
           const SizedBox(height: 20),
@@ -263,12 +266,14 @@ class ShowStartSwitchItem extends ConsumerWidget {
 
   Future<void> _showSettingDialog(WidgetRef ref) async {
     final appSetting = ref.read(appSettingProvider);
+    final actionStyle = ref.read(themeSettingProvider).actionStyle;
     final result = await globalState
         .showCommonDialog<
           ({StartSwitchStyle style, String? onLabel, String? offLabel})
         >(
           child: _StartSwitchDialog(
             style: appSetting.startSwitchStyle,
+            styleEnabled: actionStyle == ActionStyle.plain,
             onLabel: appSetting.startSwitchOnLabel,
             offLabel: appSetting.startSwitchOffLabel,
           ),

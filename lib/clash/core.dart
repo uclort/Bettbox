@@ -243,6 +243,7 @@ class ClashCore {
     String? ageSecretKey,
     bool expandProviders = false,
     bool refresh = false,
+    bool nodeDns = false,
   }) async {
     final res = await clashInterface.exportConfig(
       await appPath.getProfilePath(id),
@@ -252,6 +253,7 @@ class ClashCore {
           ? await appPath.getProvidersDirPath(id)
           : null,
       refresh: refresh,
+      nodeDns: nodeDns,
     );
     if (res.isError) {
       throw res.message;
@@ -313,10 +315,10 @@ class ClashCore {
     );
   }
 
-  Future<List<TrackerInfo>> getConnections() async {
+  Future<List<TrackerInfo>?> getConnections() async {
     final res = await clashInterface.getConnections();
     if (res.isEmpty) {
-      return [];
+      return null;
     }
     try {
       return await Isolate.run<List<TrackerInfo>>(() {
@@ -327,7 +329,7 @@ class ClashCore {
       });
     } catch (e) {
       commonPrint.warn('Parse connections failed: $e');
-      return [];
+      return null;
     }
   }
 
@@ -381,9 +383,6 @@ class ClashCore {
 
   Future<bool> checkDialerUdp(String name) async =>
       await clashInterface.checkDialerUdp(name);
-
-  Future<List<String>> getDialerDependents(String groupName) async =>
-      await clashInterface.getDialerDependents(groupName);
 
   // BETTBOX-CUSTOM: macOS 网络恢复需要等待 resetConnections 的真实结果。
   Future<bool> resetConnections() async {
