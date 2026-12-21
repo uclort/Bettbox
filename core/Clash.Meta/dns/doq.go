@@ -75,8 +75,9 @@ func newDoQ(addr string, resolver resolver.Resolver, params map[string]string, p
 		addr:   addr,
 		dialer: newDNSDialer(resolver, proxyAdapter, proxyName),
 		quicConfig: &quic.Config{
-			KeepAlivePeriod: QUICKeepAlivePeriod,
-			TokenStore:      newQUICTokenStore(),
+			KeepAlivePeriod:   QUICKeepAlivePeriod,
+			TokenStore:        newQUICTokenStore(),
+			InitialPacketSize: 1200,
 		},
 	}
 
@@ -160,6 +161,7 @@ func (doq *dnsOverQUIC) ResetConnection() {
 	doq.conn = nil
 	doq.dialEpoch++
 	doq.connMu.Unlock()
+	doq.dialGroup.Forget("")
 
 	if conn != nil {
 		_ = conn.CloseWithError(QUICCodeNoError, "")

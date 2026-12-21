@@ -39,7 +39,8 @@ env:
     codex/custom-in-app-updater
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   FLUTTER_VERSION: 3.47.9
-  GO_VERSION: 1.25.x
+  GO_VERSION: '1.26'
+  GO_DOWNLOAD_BASE_URL: 'https://github.com/MetaCubeX/go/releases/download/build'
   # BETTBOX-CUSTOM: 上游 v1.19.9 起默认构建 lite 核心（去掉 Tailscale / gVisor 并锁定 mips 栈），
   # 自定义版一律用 --standard 完整核心，但保留原安装包文件名，已安装客户端按旧资产名匹配更新。
   BETTBOX_KEEP_ASSET_NAMES: 'true'
@@ -650,9 +651,15 @@ jobs:
       - name: 配置 Go
         uses: actions/setup-go@v6
         with:
+          go-download-base-url: ${{ env.GO_DOWNLOAD_BASE_URL }}
           go-version: ${{ env.GO_VERSION }}
           cache: ${{ matrix.platform != 'android' }}
           cache-dependency-path: core/go.sum
+
+      - name: 确保 Windows 已安装 unzip
+        if: matrix.platform == 'windows' && matrix.arch != 'arm64'
+        shell: bash
+        run: command -v unzip || choco install unzip -y --no-progress
 
       - name: 配置 Flutter
         if: matrix.platform != 'windows' || matrix.arch != 'arm64'
@@ -774,26 +781,6 @@ jobs:
         if: matrix.platform == 'android'
         shell: bash
         run: dart setup.dart android --arch arm64 --env stable --standard
-
-      - name: 修补 Windows sing-tun 转发
-        # 跟随上游正式包：关闭 Wintun 接口的 IPv4 转发，避免 Windows 把 TUN 流量回环转发。
-        if: matrix.platform == 'windows'
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd core
-          SING_TUN_VERSION=$(grep -E 'github\.com/metacubex/sing-tun\s+v[^[:space:]]+' go.mod | awk '{print $2}')
-          echo "Detected sing-tun version: ${SING_TUN_VERSION}"
-          go mod download github.com/metacubex/sing-tun@${SING_TUN_VERSION}
-          MOD_CACHE=$(go env GOMODCACHE | tr '\\' '/')
-          FILE="${MOD_CACHE}/github.com/metacubex/sing-tun@${SING_TUN_VERSION}/tun_windows.go"
-          echo "Patching ${FILE}"
-          chmod +w "${FILE}"
-          perl -pi -e 's/inetIf\.ForwardingEnabled = true/inetIf.ForwardingEnabled = false/g' "${FILE}"
-          if grep -q 'inetIf.ForwardingEnabled = true' "${FILE}"; then
-            echo "sing-tun Windows 转发补丁未生效" >&2
-            exit 1
-          fi
 
       - name: 构建 Windows
         if: matrix.platform == 'windows'
@@ -949,7 +936,7 @@ jobs:
             throw "Windows 启动时仍会先关闭即将启用的系统代理。"
           }
 
-          $systemSource = Get-Content "lib/common/system.dart" -Raw
+          $systemSource = (Get-Content "lib/common/system.dart" -Raw) + "`n" + (Get-Content "lib/common/system/windows.dart" -Raw)
           if (-not $systemSource.Contains("'start= demand'") -or
               $systemSource.Contains("AppIdentity.isDev ? 'demand' : 'auto'")) {
             throw "Windows Helper 服务未统一配置为按需启动。"
@@ -961,7 +948,7 @@ jobs:
             throw "Windows Helper 启动失败或首次授权健康等待逻辑不正确。"
           }
 
-          $controllerSource = Get-Content "lib/controller.dart" -Raw
+          $controllerSource = (Get-Content "lib/controller.dart" -Raw) + "`n" + (Get-Content "lib/controller/startup.dart" -Raw)
           if (-not $controllerSource.Contains("await windows!.stopHelperService();")) {
             throw "Windows 主程序退出时未停止 Helper 服务。"
           }
@@ -1075,15 +1062,14 @@ jobs:
         run: |
           set -euo pipefail
           app_path="$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)"
-          # BETTBOX-CUSTOM: v1.19.9 起上游 Apple Silicon 开启 Impeller，Intel 由 setup.dart 打包时关闭
-          # （Intel / macOS 12 设备在 Impeller 下出现条纹与文字拉伸）。
+          # BETTBOX-CUSTOM: 上游 v1.20.5（76ce51db）全架构恢复关闭 macOS Impeller。
           python3 - "${app_path}/Contents/Info.plist" "${{ matrix.arch }}" <<'PY'
           import plistlib
           import sys
           with open(sys.argv[1], 'rb') as source:
               info = plistlib.load(source)
           arch = sys.argv[2]
-          expected = arch != 'amd64'
+          expected = False
           if info.get('FLTEnableImpeller') is not expected:
               raise SystemExit(f'macOS {arch} 正式包 FLTEnableImpeller 必须为 {expected}（沿用上游渲染配置）。')
           print(f'macOS 正式包上游渲染配置校验通过：{arch} FLTEnableImpeller={expected}')

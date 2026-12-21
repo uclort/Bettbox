@@ -14,12 +14,12 @@ import 'package:bett_box/plugins/app.dart';
 import 'package:bett_box/providers/providers.dart';
 import 'package:bett_box/state.dart';
 import 'package:bett_box/widgets/macos_menu_bar.dart';
+import 'package:bett_box/widgets/sidebar.dart';
 import 'package:bett_box/widgets/wallpaper.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'controller.dart';
 import 'pages/pages.dart';
 import 'views/network_monitor.dart';
 
@@ -389,7 +389,15 @@ class ApplicationState extends ConsumerState<Application>
       if (system.isLinux) {
         unawaited(_syncLinuxSystemDns());
       }
-      globalState.appController.updateLocalNetwork();
+      unawaited(globalState.appController.updateLocalNetwork());
+      if (system.isDesktop) {
+        unawaited(
+          Future.delayed(
+            const Duration(seconds: 5),
+            () => globalState.appController.updateLocalNetwork(silent: true),
+          ),
+        );
+      }
       globalState.appController.addCheckIpNumDebounce();
       return;
     }
@@ -562,20 +570,25 @@ class ApplicationState extends ConsumerState<Application>
                 builder: (_, child) {
                   final content = Directionality(
                     textDirection: TextDirection.ltr,
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: globalState.animationEnabled,
-                      builder: (_, enabled, _) {
-                        return TickerMode(
-                          enabled: enabled,
-                          child: _buildApp(
-                            WallpaperHost(
-                              child: AppSidebarContainer(
-                                child: _buildPlatformApp(child!),
+                    child: ActionIconTheme(
+                      data: themeProps.usePhosphorIcons
+                          ? phosphorActionIconTheme
+                          : const ActionIconThemeData(),
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: globalState.animationEnabled,
+                        builder: (_, enabled, _) {
+                          return TickerMode(
+                            enabled: enabled,
+                            child: _buildApp(
+                              WallpaperHost(
+                                child: AppSidebarContainer(
+                                  child: _buildPlatformApp(child!),
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   );
                   // BETTBOX-CUSTOM: 菜单必须在响应式布局外保持同一生命周期。

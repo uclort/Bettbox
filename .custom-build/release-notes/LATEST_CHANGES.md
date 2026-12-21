@@ -1,3 +1,17 @@
+### 2026-12-21 同步上游 Bettbox 1.20.6-test（含 1.20.5 正式版，按正式包发布）
+
+- 同步上游 Bettbox `main@51189bb3`（包含 `v1.20.5` 正式版、`v1.20.6-test` 及后续修复，源码版本 `1.20.6+2026121801`），Mihomo 稳定版升级至 `v1.19.35`，构建 Go 工具链跟随上游升级至 MetaCubeX Go `1.26`（`GOEXPERIMENT=nogreenteagc`），Flutter 仍为 `3.47.9`。
+- 接入上游新功能：
+  - 新增节点延迟历史与稳定性/健康度排序、智能接管模式（简易智能切换与灵敏度调节）、自动识别按流量计费网络；
+  - 配置卡片显示节点数量（带缓存优化），单行用量样式，支持批量删除节点与删除节点时同步清理关联分流规则，恢复测速 URL 覆写开关，节点库支持传递与共享节点绑定至覆写脚本，访问控制支持一键取消全选，分享链接转换器增强；
+  - TUN 默认拥塞控制改为 `bbr3`，接入上游 forked `mipstack` 与 `sing-tun` 优化 TUN 数据路径与协议性能，Windows 热点开启转发冲突检测与提示；新增桌面退出 10 秒看门狗、Android VPN 底层网络处理与权限请求改进、备份恢复暂存至数据目录并支持跳过损坏配置/展示恢复失败详情、无障碍状态语义补全与 Phosphor 图标全覆盖。
+- 接入上游优化与修复：
+  - macOS 全架构恢复关闭 Impeller 渲染并加固休眠恢复与桌面退出（`76ce51db`）；隐藏窗口忽略误恢复；智能暂停期间保持内核挂起；拒绝非配置类订阅更新误覆盖；Linux TUN 提权加固；切换配置失败时自动回滚至原配置；搜索防抖与多处 UI 细节打磨。
+- 自定义功能保持与适配：
+  - 完整适配上游 `core/` 包重组（`core/profile`、`core/tun`）与 Dart 大文件拆分（`system/`、`state/`、`controller/`、`widgets/sidebar.dart`、`connection/item/`、`tools_search.dart`），自定义 Tailscale 策略组/DNS 托管/桌面 TUN 安全启停/网络面板独立窗口与流量统计/托盘特性与系统通知/WebDAV 共享边界/自定义更新源均完整保留；
+  - DIRECT 出站 UDP 保持使用 `dialOptions()`（携带 `allow-other-interface`），TCP 拨号失败同时上报面板终态与发送 RST；`ClashService` 补回 `checkCoreHealth` 校验并吸收超时关闭。
+- 验证：`BETTBOX-CUSTOM` 标记融合前后零丢失（116 文件 341 处）；`flutter analyze --no-pub lib` 零 issue；Flutter 全量 829 项通过；Go 核心（`core` / `core/profile` / `core/toolbox` / `core/tun`）、`core/Clash.Meta` 11 个指定包、OpenSnell v6 补丁演练及指定目录回归全部通过，五平台 Go 交叉编译通过。
+
 ### 2026-12-09 同步上游 Bettbox 1.20.4 正式版
 
 - 同步上游 Bettbox `v1.20.4`（`main@5ddc7f0f`，源码版本 `1.20.4+2026120901`）；上游改写了 1.20.4-pre1 的版本与签名提交，以此前已融合的 `84fa2816` 为基线执行增量合并并完成全量回归。Mihomo 仍为 `v1.19.34`，Flutter 仍为 `3.47.9`，`code_forge` 升级 `rquickjs` 至 `0.15`。

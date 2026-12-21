@@ -49,6 +49,7 @@ const (
 	Sudoku
 	Masque
 	TrustTunnel
+	Naive
 	ShadowQuic
 	OpenVPN
 	Tailscale
@@ -63,8 +64,6 @@ const (
 	DefaultDropTime   = 12 * DefaultTCPTimeout
 	DefaultTLSTimeout = DefaultTCPTimeout
 )
-
-var DefaultTestURL = "https://www.gstatic.com/generate_204"
 
 var ErrNotSupport = errors.New("no support")
 
@@ -231,6 +230,8 @@ func (at AdapterType) String() string {
 		return "Masque"
 	case TrustTunnel:
 		return "TrustTunnel"
+	case Naive:
+		return "Naive"
 	case ShadowQuic:
 		return "ShadowQuic"
 	case OpenVPN:
@@ -317,11 +318,28 @@ func (s *packetAdapter) Reject() error {
 }
 
 func NewPacketAdapter(packet UDPPacket, metadata *Metadata) PacketAdapter {
-	return &packetAdapter{
-		packet,
-		metadata,
-		packet.LocalAddr().String(),
+	var key string
+	if kp, ok := packet.(PacketKeyProvider); ok {
+		key = kp.PacketKey()
 	}
+	if key == "" {
+		key = packetKey(packet.LocalAddr())
+	}
+	return &packetAdapter{
+		UDPPacket: packet,
+		metadata:  metadata,
+		key:       key,
+	}
+}
+
+func packetKey(addr net.Addr) string {
+	if udpAddr, ok := addr.(*net.UDPAddr); ok && udpAddr != nil && udpAddr.Zone == "" && uint(udpAddr.Port) <= 0xffff {
+		if ip, ok := netip.AddrFromSlice(udpAddr.IP); ok {
+			var buf [len("[ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff]:65535")]byte
+			return string(netip.AddrPortFrom(ip.Unmap(), uint16(udpAddr.Port)).AppendTo(buf[:0]))
+		}
+	}
+	return addr.String()
 }
 
 type WriteBack interface {

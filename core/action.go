@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"core/overlay"
+	"core/profile"
 	"core/toolbox"
 
 	"github.com/metacubex/mihomo/component/age"
@@ -39,8 +41,8 @@ func (result ActionResult) Json() ([]byte, error) {
 	}
 	text, raw := data.(string)
 	raw = raw && utf8.ValidString(text) && strings.IndexByte(text, 0) < 0
-	var payload []byte
-	if !raw {
+	payload, message := data.(json.RawMessage)
+	if !raw && !message {
 		var err error
 		if payload, err = json.Marshal(data); err != nil {
 			return nil, err
@@ -50,7 +52,7 @@ func (result ActionResult) Json() ([]byte, error) {
 		Id:     result.Id,
 		Method: result.Method,
 		Code:   result.Code,
-		Raw:    raw,
+		Raw:    raw || message,
 	})
 	if err != nil {
 		return nil, err
@@ -74,6 +76,24 @@ func (result ActionResult) error(data interface{}) {
 	result.Code = -1
 	result.Data = data
 	result.send()
+}
+
+var stateActions = make(chan func(), 64)
+
+func init() {
+	go func() {
+		for run := range stateActions {
+			run()
+		}
+	}()
+}
+
+func dispatchAction(action *Action, result ActionResult) {
+	if action.Method == setStateMethod {
+		stateActions <- func() { handleAction(action, result) }
+		return
+	}
+	go handleAction(action, result)
 }
 
 func handleAction(action *Action, result ActionResult) {
@@ -106,7 +126,7 @@ func handleAction(action *Action, result ActionResult) {
 		return
 	case validateConfigMethod:
 		paramsString := action.Data.(string)
-		var params ValidateConfigParams
+		var params profile.ValidateConfigParams
 		err := json.Unmarshal([]byte(paramsString), &params)
 		if err != nil {
 			params.Data = paramsString
@@ -114,12 +134,12 @@ func handleAction(action *Action, result ActionResult) {
 		result.success(handleValidateConfig(&params))
 		return
 	case importProfileMethod:
-		var params ImportProfileParams
+		var params profile.ImportProfileParams
 		if err := json.Unmarshal([]byte(action.Data.(string)), &params); err != nil {
 			result.success(err.Error())
 			return
 		}
-		result.success(handleImportProfile(&params))
+		result.success(profile.HandleImport(&params))
 		return
 	case decryptAgeConfigMethod:
 		paramsString := action.Data.(string)
@@ -231,7 +251,7 @@ func handleAction(action *Action, result ActionResult) {
 		result.success(toolbox.HandleCancelTraceroute())
 		return
 	case parseNodesMethod:
-		result.success(handleParseNodes(action.Data.(string)))
+		result.success(profile.HandleParseNodes(action.Data.(string)))
 		return
 	case registerWarpMethod:
 		result.success(toolbox.HandleRegisterWarp())
@@ -240,10 +260,10 @@ func handleAction(action *Action, result ActionResult) {
 		result.success(toolbox.HandleTestNode(action.Data.(string)))
 		return
 	case getOverlayStatusMethod:
-		result.success(handleGetOverlayStatus(action.Data.(string)))
+		result.success(overlay.HandleGetStatus(action.Data.(string)))
 		return
 	case pruneOverlayMethod:
-		result.success(handlePruneOverlay(action.Data.(string)))
+		result.success(overlay.HandlePrune(action.Data.(string)))
 		return
 	case routeTraceMethod:
 		result.success(toolbox.HandleRouteTrace(action.Data.(string)))
@@ -294,6 +314,23 @@ func handleAction(action *Action, result ActionResult) {
 	case ageCryptMethod:
 		result.success(toolbox.HandleAgeCrypt(action.Data.(string)))
 		return
+	case getDelayHistoryMethod:
+		result.success(handleGetDelayHistory(action.Data.(string)))
+		return
+	case getDelayRankingMethod:
+		result.success(handleGetDelayRanking(action.Data.(string)))
+		return
+	case getDelayHistoryUsageMethod:
+		result.success(handleGetDelayHistoryUsage())
+		return
+	case clearDelayHistoryMethod:
+		clearDelayStore()
+		result.success("true")
+		return
+	case clearDelayScopeMethod:
+		clearDelayScope(action.Data.(string))
+		result.success("true")
+		return
 	case getConnectionsMethod:
 		result.success(handleGetConnections())
 		return
@@ -325,24 +362,24 @@ func handleAction(action *Action, result ActionResult) {
 		result.success(handleClearLogs())
 		return
 	case exportConfigMethod:
-		var params ExportConfigParams
+		var params profile.ExportConfigParams
 		if err := json.Unmarshal([]byte(action.Data.(string)), &params); err != nil {
 			result.error(err)
 			return
 		}
-		if err := handleExportConfig(&params); err != nil {
+		if err := profile.HandleExportConfig(&params); err != nil {
 			result.error(err)
 			return
 		}
 		result.success("")
 		return
 	case mergeProfilesMethod:
-		var params MergeProfilesParams
+		var params profile.MergeProfilesParams
 		if err := json.Unmarshal([]byte(action.Data.(string)), &params); err != nil {
 			result.error(err)
 			return
 		}
-		report, err := handleMergeProfiles(&params)
+		report, err := profile.HandleMerge(&params)
 		if err != nil {
 			result.error(err)
 			return
@@ -350,12 +387,12 @@ func handleAction(action *Action, result ActionResult) {
 		result.success(report)
 		return
 	case getRuntimeConfigMethod:
-		params := defaultSetupParams()
-		if err := UnmarshalJson([]byte(action.Data.(string)), params); err != nil {
+		params := profile.DefaultSetupParams()
+		if err := profile.UnmarshalJSON([]byte(action.Data.(string)), params); err != nil {
 			result.error(err)
 			return
 		}
-		content, err := handleGetRuntimeConfig(params)
+		content, err := profile.HandleGetRuntimeConfig(params)
 		if err != nil {
 			result.error(err)
 			return
@@ -363,12 +400,12 @@ func handleAction(action *Action, result ActionResult) {
 		result.success(content)
 		return
 	case updateExpandedProviderMethod:
-		var params UpdateExpandedProviderParams
+		var params profile.UpdateExpandedProviderParams
 		if err := json.Unmarshal([]byte(action.Data.(string)), &params); err != nil {
 			result.error(err)
 			return
 		}
-		changed, err := handleUpdateExpandedProvider(&params)
+		changed, err := profile.HandleUpdateExpandedProvider(&params)
 		if err != nil {
 			result.error(err)
 			return
@@ -376,12 +413,12 @@ func handleAction(action *Action, result ActionResult) {
 		result.success(map[string]bool{"changed": changed})
 		return
 	case getProxyConfigMethod:
-		params := &ProxyConfigParams{Setup: defaultSetupParams()}
-		if err := UnmarshalJson([]byte(action.Data.(string)), params); err != nil {
+		params := &profile.ProxyConfigParams{Setup: profile.DefaultSetupParams()}
+		if err := profile.UnmarshalJSON([]byte(action.Data.(string)), params); err != nil {
 			result.error(err)
 			return
 		}
-		data, err := handleGetProxyConfig(params)
+		data, err := profile.HandleGetProxyConfig(params)
 		if err != nil {
 			result.error(err)
 			return
@@ -390,12 +427,12 @@ func handleAction(action *Action, result ActionResult) {
 		return
 	case getConfigMethod:
 		paramsString := action.Data.(string)
-		var params GetConfigParams
+		var params profile.GetConfigParams
 		err := json.Unmarshal([]byte(paramsString), &params)
 		if err != nil {
 			params.Path = paramsString
 		}
-		config, err := handleGetConfig(&params)
+		config, err := profile.HandleGetConfig(&params)
 		if err != nil {
 			result.error(err)
 			return

@@ -8,8 +8,11 @@ package main
 import "C"
 import (
 	bridge "core/dart-bridge"
+	"core/profile"
 	"encoding/json"
 	"unsafe"
+
+	"github.com/metacubex/mihomo/tunnel/statistic"
 )
 
 var messagePort int64 = -1
@@ -44,7 +47,7 @@ func (result ActionResult) send() {
 	if err != nil {
 		return
 	}
-	bridge.SendToPort(result.Port, string(data))
+	bridge.SendToPort(result.Port, unsafe.String(unsafe.SliceData(data), len(data)))
 }
 
 //export invokeAction
@@ -62,7 +65,7 @@ func invokeAction(paramsChar *C.char, port C.longlong) {
 		Method: action.Method,
 		Port:   i,
 	}
-	go handleAction(action, result)
+	dispatchAction(action, result)
 }
 
 func sendMessage(message Message) {
@@ -77,15 +80,22 @@ func sendMessage(message Message) {
 	result.send()
 }
 
+func sendRequestMessage(info *statistic.TrackerInfo) {
+	sendMessage(Message{
+		Type: RequestMessage,
+		Data: info,
+	})
+}
+
 //export getConfig
 func getConfig(s *C.char) *C.char {
 	paramsString := C.GoString(s)
-	var params GetConfigParams
+	var params profile.GetConfigParams
 	err := json.Unmarshal([]byte(paramsString), &params)
 	if err != nil {
 		params.Path = paramsString
 	}
-	config, err := handleGetConfig(&params)
+	config, err := profile.HandleGetConfig(&params)
 	if err != nil {
 		return C.CString("")
 	}

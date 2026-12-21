@@ -53,8 +53,9 @@ type BrutalOptions struct {
 
 type ListenerHandler struct {
 	ListenerConfig
-	handlerId  uuid.UUID
-	muxService *mux.Service
+	handlerId   uuid.UUID
+	muxService  *mux.Service
+	sourceCache *directUDPSourceCache
 }
 
 func UpstreamMetadata(metadata M.Metadata) M.Metadata {
@@ -73,7 +74,12 @@ func ConvertMetadata(metadata *C.Metadata) M.Metadata {
 }
 
 func NewListenerHandler(lc ListenerConfig) (h *ListenerHandler, err error) {
-	h = &ListenerHandler{ListenerConfig: lc}
+	h = &ListenerHandler{
+		ListenerConfig: lc,
+	}
+	if lc.Type == C.TUN {
+		h.sourceCache = newDirectUDPSourceCache()
+	}
 	h.handlerId = utils.NewUUIDV4()
 	h.muxService, err = mux.NewService(mux.ServiceOptions{
 		NewStreamContext: func(ctx context.Context, conn net.Conn) context.Context {
@@ -216,21 +222,28 @@ func (h *ListenerHandler) NewPacket(ctx context.Context, key netip.AddrPort, buf
 	h.NewPacketWithRejecter(ctx, key, buffer, metadata, init, nil)
 }
 
-func (h *ListenerHandler) NewPacketWithRejecter(ctx context.Context, key netip.AddrPort, buffer *buf.Buffer, metadata M.Metadata, init func(natConn network.PacketConn) network.PacketWriter, rejecter func() error) {
+type PacketRejecter interface {
+	RejectPacket(srcAddr, dstAddr netip.AddrPort, payloadLen int) error
+}
+
+func (h *ListenerHandler) NewPacketWithRejecter(ctx context.Context, key netip.AddrPort, buffer *buf.Buffer, metadata M.Metadata, init func(natConn network.PacketConn) network.PacketWriter, rejecter PacketRejecter) {
 	writer := bufio.NewNetPacketWriter(init(nil))
-	mutex := sync.Mutex{}
 	cPacket := &packet{
-		writer:   &writer,
-		mutex:    &mutex,
-		rAddr:    metadata.Source.UDPAddr(),
-		buff:     buffer,
-		rejecter: rejecter,
+		directWriter: writer,
+		rAddr:        metadata.Source.UDPAddr(),
+		buff:         buffer,
 	}
-	if h.Type != C.TUN { // make the handler-related SNAT key for not TUN listener
+	if rejecter != nil {
+		cPacket.rejecter = rejecter
+		cPacket.srcAddr = metadata.Source.AddrPort()
+		cPacket.dstAddr = metadata.Destination.AddrPort()
+		cPacket.payloadLen = buffer.Len()
+	}
+	if h.Type != C.TUN {
 		connID := fmt.Sprintf("%s:%s", h.handlerId, key)
-		cPacket.rAddr = N.NewCustomAddr(h.Type.String(), connID, cPacket.rAddr) // for tunnel's handleUDPConn
+		cPacket.rAddr = N.NewCustomAddr(h.Type.String(), connID, cPacket.rAddr)
 	}
-	if conn, ok := common.Cast[localAddr](writer); ok { // tun does not have real inAddr
+	if conn, ok := common.Cast[localAddr](writer); ok {
 		cPacket.lAddr = conn.LocalAddr()
 	}
 	h.handlePacket(ctx, cPacket, metadata.Source, metadata.Destination)
@@ -247,7 +260,21 @@ func (h *ListenerHandler) handlePacket(ctx context.Context, cPacket *packet, sou
 	if destination.IsIP() && destination.Fqdn == "" {
 		cMetadata.RawDstAddr = destination.Unwrap().UDPAddr()
 	}
-	inbound.ApplyAdditions(cMetadata, inbound.WithDstAddr(destination), inbound.WithSrcAddr(source), inbound.WithInAddr(cPacket.InAddr()))
+	if destination.IsIP() && destination.Port != 0 {
+		cMetadata.DstIP = destination.Addr.Unmap()
+		cMetadata.DstPort = destination.Port
+	} else {
+		inbound.ApplyAdditions(cMetadata, inbound.WithDstAddr(destination))
+	}
+	if source.IsIP() && source.Port != 0 {
+		cMetadata.SrcIP = source.Addr.Unmap()
+		cMetadata.SrcPort = source.Port
+	} else {
+		inbound.ApplyAdditions(cMetadata, inbound.WithSrcAddr(source))
+	}
+	if inAddr := cPacket.InAddr(); inAddr != nil {
+		inbound.ApplyAdditions(cMetadata, inbound.WithInAddr(inAddr))
+	}
 	inbound.ApplyAdditions(cMetadata, h.Additions...)
 	inbound.ApplyAdditions(cMetadata, getAdditions(ctx)...)
 
@@ -273,17 +300,21 @@ func ShouldIgnorePacketError(err error) bool {
 }
 
 type packet struct {
-	writer   *network.NetPacketWriter
-	mutex    *sync.Mutex
-	rAddr    net.Addr
-	lAddr    net.Addr
-	buff     *buf.Buffer
-	rejecter func() error
+	writer       *network.NetPacketWriter
+	directWriter network.NetPacketWriter
+	mutex        *sync.Mutex
+	rAddr        net.Addr
+	lAddr        net.Addr
+	buff         *buf.Buffer
+	rejecter     PacketRejecter
+	srcAddr      netip.AddrPort
+	dstAddr      netip.AddrPort
+	payloadLen   int
 }
 
 func (c *packet) Reject() error {
 	if c.rejecter != nil {
-		return c.rejecter()
+		return c.rejecter.RejectPacket(c.srcAddr, c.dstAddr, c.payloadLen)
 	}
 	return nil
 }
@@ -292,11 +323,16 @@ func (c *packet) Data() []byte {
 	return c.buff.Bytes()
 }
 
-// WriteBack wirtes UDP packet with source(ip, port) = `addr`
 func (c *packet) WriteBack(b []byte, addr net.Addr) (n int, err error) {
 	if addr == nil {
 		err = errors.New("address is invalid")
 		return
+	}
+	if c.mutex == nil {
+		if c.directWriter == nil {
+			return 0, errors.New("writeBack to closed connection")
+		}
+		return c.directWriter.WriteTo(b, addr)
 	}
 
 	c.mutex.Lock()
@@ -316,7 +352,9 @@ func (c *packet) LocalAddr() net.Addr {
 }
 
 func (c *packet) Drop() {
-	c.buff.Release()
+	if c.buff != nil {
+		c.buff.Release()
+	}
 }
 
 func (c *packet) InAddr() net.Addr {

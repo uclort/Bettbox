@@ -64,7 +64,7 @@ func handleVShareLink(names map[string]int, url *url.URL, scheme string, proxy m
 		proxy["xudp"] = true
 	}
 
-	network := strings.ToLower(query.Get("type"))
+	network := normalizeVShareNetwork(query.Get("type"))
 	if network == "" {
 		network = "tcp"
 	}
@@ -169,6 +169,7 @@ func handleVShareLink(names map[string]int, url *url.URL, scheme string, proxy m
 		proxy["xhttp-opts"] = xhttpOpts
 	}
 
+	applyVShareCompat(query, scheme, proxy)
 	return nil
 }
 
@@ -406,11 +407,8 @@ func splitHysteria2Ports(line string) (string, string) {
 	if at := strings.LastIndex(auth, "@"); at >= 0 {
 		userinfo, auth = auth[:at+1], auth[at+1:]
 	}
-	if strings.Contains(auth, "]") {
-		return line, ""
-	}
 	colon := strings.LastIndex(auth, ":")
-	if colon < 0 {
+	if colon < 0 || colon < strings.LastIndex(auth, "]") {
 		return line, ""
 	}
 	host, ports := auth[:colon], auth[colon+1:]

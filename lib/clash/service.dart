@@ -170,6 +170,14 @@ class ClashService extends ClashHandlerInterface {
   }
 
   Future<void> _doRestart() async {
+    if (!_isDestroying && _activeSocket != null && socketCompleter.isCompleted) {
+      _isShuttingDownCore = true;
+      try {
+        await super.shutdown().catchError((_) => false);
+      } finally {
+        _isShuttingDownCore = false;
+      }
+    }
     isStarting = true;
     _isDestroying = false;
     _unexpectedExitReported = false;
@@ -358,8 +366,10 @@ class ClashService extends ClashHandlerInterface {
   @override
   destroy() async {
     _isDestroying = true;
-    final server = await serverCompleter.future;
-    await server.close();
+    if (serverCompleter.isCompleted) {
+      final server = await serverCompleter.future;
+      await server.close();
+    }
     await _deleteSocketFile();
     return true;
   }
@@ -415,7 +425,10 @@ class ClashService extends ClashHandlerInterface {
     _activeSocket = null;
     if (socketCompleter.isCompleted) socketCompleter = Completer();
     if (socket != null) abortRequests(socket);
-    await socket?.close();
+    try {
+      await socket?.close().timeout(const Duration(seconds: 1));
+    } catch (_) {}
+    socket?.destroy();
   }
 
   void _handleSocketClosed(Socket socket, {String? details}) {
@@ -475,6 +488,7 @@ class ClashService extends ClashHandlerInterface {
     return true;
   }
 
+  // BETTBOX-CUSTOM: 校验桌面核心 IPC 健康状态，供系统代理 / TUN 开关与异常退出恢复使用。
   Future<bool> checkCoreHealth({
     Duration timeout = const Duration(seconds: 2),
   }) async {

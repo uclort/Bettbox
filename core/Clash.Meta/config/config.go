@@ -503,7 +503,7 @@ func DefaultRawConfig() *RawConfig {
 		ProxyGroup:        []map[string]any{},
 		TCPConcurrent:     false,
 		FindProcessMode:   process.FindProcessStrict,
-		GlobalUA:          "ClashMetaForAndroid/2.12.33 Bettbox",
+		GlobalUA:          "clash.meta/" + C.Version,
 		ETagSupport:       true,
 		DNS: RawDNS{
 			Enable:         false,
@@ -610,14 +610,18 @@ func DefaultRawConfig() *RawConfig {
 }
 
 func UnmarshalRawConfig(buf []byte) (*RawConfig, error) {
-	// config with default value
-	rawCfg := DefaultRawConfig()
-
 	// decrypt config
 	buf, err := age.DecryptBytes(buf)
 	if err != nil {
 		return nil, fmt.Errorf("decrypt config error: %w", err)
 	}
+
+	if splitCfg, ok := unmarshalSplitProxies(buf); ok {
+		return splitCfg, nil
+	}
+
+	// config with default value
+	rawCfg := DefaultRawConfig()
 
 	if err := yaml.Unmarshal(buf, rawCfg); err != nil {
 		return nil, err

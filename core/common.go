@@ -1,17 +1,19 @@
 package main
 
 import (
-	b "bytes"
-	"context"
+	"core/overlay"
+	"core/platform"
+	"core/profile"
+	t "core/tun"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"net/netip"
 	"os"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -21,32 +23,36 @@ import (
 	"github.com/metacubex/mihomo/adapter/inbound"
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/adapter/provider"
-	"github.com/metacubex/mihomo/common/batch"
+	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/geodata"
 	"github.com/metacubex/mihomo/component/mmdb"
+	"github.com/metacubex/mihomo/component/profile/cachefile"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
-	"github.com/metacubex/mihomo/constant/features"
 	cp "github.com/metacubex/mihomo/constant/provider"
 	"github.com/metacubex/mihomo/hub"
 	"github.com/metacubex/mihomo/hub/route"
 	"github.com/metacubex/mihomo/listener"
+	LC "github.com/metacubex/mihomo/listener/config"
 	"github.com/metacubex/mihomo/log"
 	rp "github.com/metacubex/mihomo/rules/provider"
 	"github.com/metacubex/mihomo/tunnel"
 )
 
+const healthCheckStartHold = 5 * time.Second
+
 var (
 	currentConfig    *config.Config
+	currentTunInet6  []netip.Prefix
 	currentRawConfig *config.RawConfig
 	// BETTBOX-CUSTOM: 当前订阅原始 route-exclude-address。
 	currentProfileRouteExclude []netip.Prefix
 	version                    = 0
 	isRunning                  = false
 	runLock                    sync.Mutex
-	mBatch, _                  = batch.New[bool](context.Background(), batch.WithConcurrencyNum[bool](50))
+	asyncDelaySlots            = make(chan struct{}, 50)
 )
 
 func getExternalProvidersRaw() map[string]cp.Provider {
@@ -111,6 +117,22 @@ func sideUpdateExternalProvider(p cp.Provider, bytes []byte) error {
 	}
 }
 
+func renewInboundListeners() {
+	if currentConfig == nil || currentRawConfig == nil || len(currentConfig.Listeners) == 0 {
+		return
+	}
+	listeners := make(map[string]constant.InboundListener, len(currentRawConfig.Listeners))
+	for _, mapping := range currentRawConfig.Listeners {
+		inbound, err := listener.ParseListener(mapping)
+		if err != nil {
+			log.Warnln("[APP] renew listener failed: %v", err)
+			continue
+		}
+		listeners[inbound.Name()] = inbound
+	}
+	currentConfig.Listeners = listeners
+}
+
 func updateListeners() {
 	if !isRunning {
 		return
@@ -135,16 +157,76 @@ func updateListeners() {
 	listener.ReCreateShadowSocks(general.ShadowSocksConfig, tunnel.Tunnel)
 	listener.ReCreateVmess(general.VmessConfig, tunnel.Tunnel)
 	listener.ReCreateTuic(general.TuicServer, tunnel.Tunnel)
-	if !features.Android {
+	if runtime.GOOS != "android" {
 		if general.Tun.Enable {
-			syncTunInet6(currentConfig, currentTunInet6)
+			t.SyncInet6(currentConfig, currentTunInet6)
 		}
 		listener.ReCreateTun(general.Tun, tunnel.Tunnel)
 	}
 }
 
+func syncRunningTunInet6() {
+	runLock.Lock()
+	defer runLock.Unlock()
+	if !isRunning || currentConfig == nil || !currentConfig.General.Tun.Enable {
+		return
+	}
+	if !t.SyncInet6(currentConfig, currentTunInet6) {
+		return
+	}
+	if len(currentConfig.General.Tun.Inet6Address) > 0 {
+		log.Infoln("[APP] Outbound IPv6 became available, recreating TUN")
+	} else {
+		log.Infoln("[APP] Outbound IPv6 became unavailable, recreating TUN")
+	}
+	listener.ReCreateTun(currentConfig.General.Tun, tunnel.Tunnel)
+}
+
+func checkTunForwarding() {
+	runLock.Lock()
+	active := isRunning && currentConfig != nil && currentConfig.General.Tun.Enable && currentConfig.General.Tun.AutoRoute
+	var interfaceName string
+	if active {
+		interfaceName = currentConfig.General.Interface
+	}
+	runLock.Unlock()
+	if name := t.CheckForwarding(active, interfaceName); name != "" {
+		sendMessage(Message{Type: TunForwardingMessage, Data: name})
+	}
+}
+
 func stopListeners() {
-	listener.StopListener()
+	listener.ReCreateHTTP(0, nil)
+	listener.ReCreateSocks(0, nil)
+	listener.ReCreateRedir(0, nil)
+	listener.ReCreateTProxy(0, nil)
+	listener.ReCreateMixed(0, nil)
+	listener.ReCreateShadowSocks("", nil)
+	listener.ReCreateVmess("", nil)
+	listener.ReCreateTuic(LC.TuicServer{}, nil)
+	listener.ReCreateTun(LC.Tun{}, nil)
+	listener.PatchTunnel(nil, nil)
+	listener.PatchInboundListeners(map[string]constant.InboundListener{}, nil, true)
+}
+
+func clearRestoredURLTestPicks() {
+	mapping := cachefile.Cache().SelectedMap()
+	for name, proxy := range tunnel.Proxies() {
+		outbound, ok := proxy.(*adapter.Proxy)
+		if !ok || outbound.Type() != constant.URLTest {
+			continue
+		}
+		selector, ok := outbound.ProxyAdapter.(outboundgroup.SelectAble)
+		if !ok {
+			continue
+		}
+		if mapping != nil {
+			if selected, exist := mapping[name]; exist && selected != "" {
+				cachefile.Cache().SetSelected(name, "")
+			}
+		}
+		selector.ForceSet("")
+	}
 }
 
 func patchSelectGroup(mapping map[string]string) {
@@ -168,22 +250,6 @@ func patchSelectGroup(mapping map[string]string) {
 	}
 }
 
-func defaultSetupParams() *SetupParams {
-	return &SetupParams{
-		TestURL:     "https://www.gstatic.com/generate_204",
-		SelectedMap: map[string]string{},
-	}
-}
-
-func readFile(path string) ([]byte, error) {
-	file, err := openInputFile(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	return io.ReadAll(file)
-}
-
 func updateConfig(params *UpdateParams) {
 	runLock.Lock()
 	defer runLock.Unlock()
@@ -195,6 +261,9 @@ func updateConfig(params *UpdateParams) {
 	wasDebug := general.LogLevel == log.DEBUG
 	if params.MixedPort != nil {
 		general.MixedPort = *params.MixedPort
+	}
+	if params.AllowLan != nil {
+		general.AllowLan = *params.AllowLan
 	}
 	if params.Sniffing != nil {
 		general.Sniffing = *params.Sniffing
@@ -213,8 +282,12 @@ func updateConfig(params *UpdateParams) {
 		dialer.DefaultInterface.Store(general.Interface)
 	}
 	if params.UnifiedDelay != nil {
+		changed := general.UnifiedDelay != *params.UnifiedDelay
 		general.UnifiedDelay = *params.UnifiedDelay
 		adapter.UnifiedDelay.Store(general.UnifiedDelay)
+		if changed {
+			scheduleSmartPick()
+		}
 	}
 	if params.Mode != nil {
 		general.Mode = *params.Mode
@@ -228,7 +301,7 @@ func updateConfig(params *UpdateParams) {
 		general.IPv6 = *params.IPv6
 		resolver.DisableIPv6 = !general.IPv6
 		// BETTBOX-CUSTOM: 运行中切换 IPv6 时同步 TUN 的 IPv6 地址（关闭即移除，开启且出站有 IPv6 时恢复）。
-		syncTunInet6(currentConfig, currentTunInet6)
+		t.SyncInet6(currentConfig, currentTunInet6)
 	}
 	if params.ExternalController != nil {
 		currentConfig.Controller.ExternalController = *params.ExternalController
@@ -268,7 +341,7 @@ func updateConfig(params *UpdateParams) {
 		general.Tun.Device = *params.Tun.Device
 		general.Tun.RouteAddress = *params.Tun.RouteAddress
 		if params.Tun.RouteExcludeAddress != nil {
-			general.Tun.RouteExcludeAddress = mergeRouteExcludeAddress(*params.Tun.RouteExcludeAddress, currentProfileRouteExclude)
+			general.Tun.RouteExcludeAddress = profile.MergeRouteExcludeAddress(*params.Tun.RouteExcludeAddress, currentProfileRouteExclude)
 		}
 		if params.Tun.StrictRoute != nil {
 			general.Tun.StrictRoute = *params.Tun.StrictRoute
@@ -279,9 +352,9 @@ func updateConfig(params *UpdateParams) {
 		general.Tun.DNSHijack = *params.Tun.DNSHijack
 		general.Tun.Stack = *params.Tun.Stack
 		general.Tun.DisableICMPForwarding = *params.Tun.DisableICMPForwarding
-		routeFakeIP(currentConfig)
-		// BETTBOX-CUSTOM: 运行中更新排除地址后同样处理 macOS 链路本地/组播排除（放在 routeFakeIP 之后，避免其重建排除集合后丢失扩大结果）。
-		sanitizeTunScopedExclude(&general.Tun)
+		t.RouteFakeIP(currentConfig)
+		// BETTBOX-CUSTOM: 运行中更新排除地址后同样处理 macOS 链路本地/组播排除（放在 RouteFakeIP 之后，避免其重建排除集合后丢失扩大结果）。
+		t.SanitizeScopedExclude(&general.Tun)
 	}
 
 	updateListeners()
@@ -437,13 +510,13 @@ func takePreparedSetup(key string) *preparedSetup {
 	return prepared
 }
 
-func setupKey(params *SetupParams, profile []byte) string {
+func setupKey(params *profile.SetupParams, profileData []byte) string {
 	patch, err := json.Marshal(params.Patch)
 	if err != nil {
 		return ""
 	}
 	hash := sha256.New()
-	hash.Write(profile)
+	hash.Write(profileData)
 	hash.Write([]byte{0})
 	hash.Write(patch)
 	hash.Write([]byte{0})
@@ -453,30 +526,30 @@ func setupKey(params *SetupParams, profile []byte) string {
 	return hex.EncodeToString(hash.Sum(nil))
 }
 
-func loadSetupConfig(params *SetupParams) (*config.RawConfig, string, string, error) {
+func loadSetupConfig(params *profile.SetupParams) (*config.RawConfig, string, string, error) {
 	if params.ScriptedConfig != "" {
-		rawCfg, global, err := loadPatchedConfig(params)
+		rawCfg, global, err := profile.LoadPatched(params)
 		return rawCfg, global, "", err
 	}
 	if params.ProfilePath == "" {
 		return nil, "", "", errors.New("profile path is empty")
 	}
-	buf, err := readFile(params.ProfilePath)
+	buf, err := platform.ReadFile(params.ProfilePath)
 	if err != nil {
 		return nil, "", "", err
 	}
 	key := setupKey(params, buf)
-	rawCfg, err := parseProfile(buf, params.AgeSecretKey)
+	rawCfg, err := profile.Parse(buf, params.AgeSecretKey)
 	if err != nil || params.Patch == nil {
 		return rawCfg, "", key, err
 	}
-	global, err := applyPatch(rawCfg, params.Patch)
+	global, err := profile.ApplyPatch(rawCfg, params.Patch)
 	return rawCfg, global, key, err
 }
 
-func prepareSetup(params *SetupParams) (*preparedSetup, error) {
+func prepareSetup(params *profile.SetupParams) (*preparedSetup, error) {
 	if params.ScriptedConfig == "" && params.ProfilePath != "" {
-		buf, err := readFile(params.ProfilePath)
+		buf, err := platform.ReadFile(params.ProfilePath)
 		if err != nil {
 			return nil, err
 		}
@@ -491,22 +564,23 @@ func prepareSetup(params *SetupParams) (*preparedSetup, error) {
 		return nil, err
 	}
 
-	tunInet6 := prepareRawTunIPv6(rawCfg)
+	tunInet6 := t.PrepareRawIPv6(rawCfg)
+	utils.ClearRegexpCache()
 	cfg, err := config.ParseRawConfig(rawCfg)
 	if err != nil {
 		return nil, err
 	}
-	routeFakeIP(cfg)
-	// BETTBOX-CUSTOM: macOS 扩大落在链路本地/组播网段的 IPv6 排除，避免 TUN 路由添加失败（放在 routeFakeIP 之后）。
-	sanitizeTunScopedExclude(&cfg.General.Tun)
+	t.RouteFakeIP(cfg)
+	// BETTBOX-CUSTOM: macOS 扩大落在链路本地/组播网段的 IPv6 排除，避免 TUN 路由添加失败（放在 RouteFakeIP 之后）。
+	t.SanitizeScopedExclude(&cfg.General.Tun)
 	prepared := &preparedSetup{key: key, rawCfg: rawCfg, cfg: cfg, global: global, tunInet6: tunInet6}
 	if params.Patch != nil {
-		prepared.profileRouteExclude = params.Patch.profileRouteExclude
+		prepared.profileRouteExclude = params.Patch.ProfileRouteExclude
 	}
 	return prepared, nil
 }
 
-func setupConfig(params *SetupParams) (global string, err error) {
+func setupConfig(params *profile.SetupParams) (global string, err error) {
 	runLock.Lock()
 	defer runLock.Unlock()
 	defer func() {
@@ -516,18 +590,19 @@ func setupConfig(params *SetupParams) (global string, err error) {
 		}
 	}()
 	cancelDelayBatches()
+	beginDelayReload()
 
-	constant.DefaultTestURL = params.TestURL
+	constant.SetDefaultTestURL(params.TestURL)
 
 	prepareStart := time.Now()
 	prepared, err := prepareSetup(params)
 	if err != nil {
 		return "", err
 	}
-	preloadBundledRuleSets(prepared.rawCfg)
+	profile.PreloadBundledRuleSets(prepared.rawCfg)
 	applyStart := time.Now()
 	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
-	closeOverlays(oldProxies, oldProviders)
+	overlay.CloseAll(oldProxies, oldProviders)
 	currentConfig = prepared.cfg
 	geoDataLock.Lock()
 	currentRawConfig = residentRawConfig(prepared.rawCfg)
@@ -535,13 +610,19 @@ func setupConfig(params *SetupParams) (global string, err error) {
 	geoDataLock.Unlock()
 	currentTunInet6 = prepared.tunInet6
 	rememberGroupNows(nil)
+	invalidateSmartPick()
+	if !isRunning {
+		provider.HoldHealthChecks(healthCheckStartHold)
+	}
 	hub.ApplyConfig(currentConfig)
+	clearRestoredURLTestPicks()
 	closeIdleOutbounds(oldProxies, oldProviders)
 	closeStaleWireGuards(oldProxies, oldProviders)
 	warmupTailscaleNodes()   // BETTBOX-CUSTOM: 内置 Tailscale 节点配置生效即启动
 	startTailscaleDNSWatch() // BETTBOX-CUSTOM: macOS 上检查并清理 *.ts.net 的系统 DNS 否定缓存
 	resetGroupShapes()
 	resetDelayState()
+	setDelayScope(params.ProfilePath)
 	selectedMap := params.SelectedMap
 	if prepared.global != "" {
 		selectedMap = make(map[string]string, len(params.SelectedMap)+1)
@@ -549,14 +630,23 @@ func setupConfig(params *SetupParams) (global string, err error) {
 		selectedMap["GLOBAL"] = prepared.global
 	}
 	patchSelectGroup(selectedMap)
+	scheduleSmartPick()
 	updateListeners()
-	storeAutoOverlays(params.Patch)
+	var autoOverlays []string
+	if params.Patch != nil {
+		for _, node := range params.Patch.Nodes {
+			if node.AutoConnect && overlay.IsProxy(node.Proxy) {
+				autoOverlays = append(autoOverlays, node.ID)
+			}
+		}
+	}
+	overlay.StoreAuto(autoOverlays)
 	if isRunning {
-		activateAutoOverlays()
+		overlay.ActivateAuto()
 	}
 	tryUnloadGeoData()
 	debug.FreeOSMemory()
-	schedulePermissionSync()
+	platform.SchedulePermissionSync()
 	log.Infoln(
 		"[APP] setup config: prepare %s (reused: %t), apply %s",
 		applyStart.Sub(prepareStart).Round(time.Millisecond),
@@ -564,11 +654,4 @@ func setupConfig(params *SetupParams) (global string, err error) {
 		time.Since(applyStart).Round(time.Millisecond),
 	)
 	return prepared.global, nil
-}
-
-func UnmarshalJson(data []byte, v any) error {
-	decoder := json.NewDecoder(b.NewReader(data))
-	decoder.UseNumber()
-	err := decoder.Decode(v)
-	return err
 }

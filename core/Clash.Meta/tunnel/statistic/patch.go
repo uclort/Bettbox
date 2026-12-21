@@ -24,3 +24,23 @@ func (m *Manager) NowTraffic(onlyProxy bool) (up, down int64) {
 	}
 	return m.uploadBlip.Load(), m.downloadBlip.Load()
 }
+
+func (ut *udpTracker) RecordDownloaded(download int64) {
+	if download <= 0 {
+		return
+	}
+	if ut.pushToManager {
+		ut.manager.PushDownloaded(ut.IsDirect, download)
+	}
+	ut.DownloadTotal.Add(download)
+}
+
+func (ut *udpTracker) RecordUploaded(upload int64) {
+	if upload <= 0 {
+		return
+	}
+	if ut.pushToManager {
+		ut.manager.PushUploaded(ut.IsDirect, upload)
+	}
+	ut.UploadTotal.Add(upload)
+}

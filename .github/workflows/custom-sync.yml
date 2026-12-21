@@ -24,7 +24,8 @@ env:
   BETTBOX_PATCH_BRANCHES: ''
   CUSTOM_MIHOMO_REPOSITORY: uclort/custom-mihomo
   MIHOMO_REPOSITORY: MetaCubeX/mihomo
-  GO_VERSION: 1.25.x
+  GO_VERSION: '1.26'
+  GO_DOWNLOAD_BASE_URL: 'https://github.com/MetaCubeX/go/releases/download/build'
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
@@ -216,6 +217,7 @@ jobs:
         if: steps.inspect.outputs.changed == 'true'
         uses: actions/setup-go@v6
         with:
+          go-download-base-url: ${{ env.GO_DOWNLOAD_BASE_URL }}
           go-version: ${{ env.GO_VERSION }}
           cache: false
 
@@ -244,8 +246,8 @@ jobs:
               "${bettbox_source}/core/Clash.Meta/constant/version.go"
           )"
           bundled_tag="v${bundled_version}"
-          if [[ -z "${bundled_version}" ]]; then
-            echo "Bettbox 内置 Mihomo 版本由构建参数注入，源码中不携带静态版本；继续按上游核心树同步。"
+          if [[ -z "${bundled_version}" || "${bundled_version}" == "1.10.0" ]]; then
+            echo "Bettbox 内置 Mihomo 版本由构建参数注入（源码占位：${bundled_version:-空}）；继续按上游核心树同步。"
           elif [[ "${bundled_tag}" != "${MIHOMO_TAG}" ]]; then
             echo "Bettbox 内置 Mihomo 为 ${bundled_tag}，当前稳定版为 ${MIHOMO_TAG}。" >&2
             echo "为避免破坏 Bettbox 专用接口，本次停止更新并保留可用源码。" >&2

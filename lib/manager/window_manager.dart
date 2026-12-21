@@ -193,6 +193,7 @@ class _WindowContainerState extends ConsumerState<WindowManager>
 
   @override
   void onWindowRestore() {
+    render?.resume();
     globalState.handleForeground();
     _scheduleRenderToggle(true);
     unawaited(globalState.resumeForegroundUpdates());

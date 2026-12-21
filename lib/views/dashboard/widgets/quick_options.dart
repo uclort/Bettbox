@@ -32,7 +32,11 @@ void showOutboundModeSheet(BuildContext context) {
                         Mode.global => Icons.language_rounded,
                         Mode.direct => Icons.east_rounded,
                       }),
-                      title: Text(Intl.message(item.name)),
+                      title: Semantics(
+                        checked: item == currentMode,
+                        inMutuallyExclusiveGroup: true,
+                        child: Text(Intl.message(item.name)),
+                      ),
                       trailing: item == currentMode
                           ? AppIcon(
                               Icons.check_rounded,
@@ -76,7 +80,7 @@ void showTunSheet(BuildContext context) {
             items: [
               if (system.isDesktop) const TUNItem(),
               if (system.isDesktop) const DnsHijackItem(),
-              if (!system.isAndroid) const StrictRouteItem(),
+              if (system.isWindows || system.isLinux) const StrictRouteItem(),
               const IcmpForwardingItem(),
               if (system.isDesktop) const NetworkInterfaceItem(),
               if (AppIdentity.isStandard) const TunStackItem(),
@@ -101,7 +105,7 @@ void showVpnSheet(BuildContext context) {
           generateSection(
             items: [
               const VPNItem(),
-              if (!system.isAndroid) const StrictRouteItem(),
+              if (system.isWindows || system.isLinux) const StrictRouteItem(),
               const IcmpForwardingItem(),
               if (AppIdentity.isStandard) const TunStackItem(),
             ],

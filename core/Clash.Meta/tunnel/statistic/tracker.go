@@ -141,7 +141,7 @@ func NewTCPTrackerWithID(conn C.Conn, manager *Manager, metadata *C.Metadata, ru
 
 	chains := conn.Chains()
 	lastChain := chains.Last()
-	isDirect := strings.ToUpper(lastChain) == "DIRECT" || (IsDirectFunc != nil && IsDirectFunc(lastChain))
+	isDirect := strings.EqualFold(lastChain, "DIRECT") || (IsDirectFunc != nil && IsDirectFunc(lastChain))
 
 	tt := &tcpTracker{
 		Conn:    conn,
@@ -252,7 +252,7 @@ func NewUDPTrackerWithID(conn C.PacketConn, manager *Manager, metadata *C.Metada
 
 	chains := conn.Chains()
 	lastChain := chains.Last()
-	isDirect := strings.ToUpper(lastChain) == "DIRECT" || (IsDirectFunc != nil && IsDirectFunc(lastChain))
+	isDirect := strings.EqualFold(lastChain, "DIRECT") || (IsDirectFunc != nil && IsDirectFunc(lastChain))
 
 	ut := &udpTracker{
 		PacketConn: conn,

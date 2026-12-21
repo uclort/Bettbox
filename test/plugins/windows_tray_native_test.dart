@@ -9,7 +9,10 @@ void main() {
   final menuHostSource = File(
     'plugins/tray_manager/windows/tray_menu_host.h',
   ).readAsStringSync();
-  final controllerSource = File('lib/controller.dart').readAsStringSync();
+  final controllerSource = [
+    File('lib/controller.dart').readAsStringSync(),
+    File('lib/controller/settings.dart').readAsStringSync(),
+  ].join('\n');
   final clashServiceSource = File('lib/clash/service.dart').readAsStringSync();
   final applicationSource = File('lib/application.dart').readAsStringSync();
 

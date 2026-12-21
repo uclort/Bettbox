@@ -15,8 +15,6 @@ import 'package:bett_box/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-typedef UpdatingMap = Map<String, bool>;
-
 // BETTBOX-CUSTOM: 实际更新逻辑在 AppController，托盘「更新全部提供者」共用同一个任务。
 Future<void> updateExternalProviders(
   WidgetRef ref,

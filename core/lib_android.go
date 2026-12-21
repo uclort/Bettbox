@@ -5,6 +5,7 @@ package main
 import "C"
 import (
 	"context"
+	"core/overlay"
 	"core/platform"
 	"core/state"
 	"core/toolbox"
@@ -118,6 +119,7 @@ func handleStopTun() {
 		handler.close()
 	}
 	toolbox.FlushTrafficStats()
+	flushDelayStore(true)
 	cachefile.FlushPendingFakeIP()
 }
 
@@ -140,7 +142,7 @@ func handleStartTun(fd int, callback unsafe.Pointer) bool {
 		}
 		tunHandler.Store(handler)
 		initTunHook()
-		resetOverlays(tunnel.Proxies(), tunnel.Providers())
+		overlay.ResetAll(tunnel.Proxies(), tunnel.Providers())
 		tunListener, _ := t.Start(fd, currentConfig.General.Tun.Device, currentConfig.General.Tun.Stack, currentConfig.General.Tun.DisableICMPForwarding, uint32(currentConfig.General.Tun.MTU), currentConfig.General.IPv6, currentConfig.General.Tun.CongestionController)
 		if tunListener == nil {
 			tunHandler.Store(nil)
@@ -153,7 +155,7 @@ func handleStartTun(fd int, callback unsafe.Pointer) bool {
 		closeConnections()
 		closeIdleOutbounds(tunnel.Proxies(), tunnel.Providers())
 		resolver.ResetConnection()
-		activateAutoOverlays()
+		overlay.ActivateAuto()
 	}
 	return true
 }
@@ -224,7 +226,11 @@ func handleUpdateDns(value string) {
 			_ = recover()
 		}()
 		log.Infoln("[DNS] updateDns %s", value)
-		dns.UpdateSystemDNS(strings.Split(value, ","))
+		var addrs []string
+		if value != "" {
+			addrs = strings.Split(value, ",")
+		}
+		dns.UpdateSystemDNS(addrs)
 		resolver.ResetConnection()
 	}()
 }
@@ -352,6 +358,14 @@ func updateDns(s *C.char) {
 	handleUpdateDns(dnsList)
 }
 
+//export updateNetworkKey
+func updateNetworkKey(s *C.char) {
+	defer func() {
+		_ = recover()
+	}()
+	setNetworkKey(C.GoString(s))
+}
+
 //export networkChanged
 func networkChanged() {
 	defer func() {
@@ -361,7 +375,11 @@ func networkChanged() {
 }
 
 func handleNetworkChanged() {
-	if !isInit || !state.CurrentState.VpnProps.QuickResponse {
+	if !isInit {
+		return
+	}
+	markDelayGrace()
+	if !state.CurrentState.VpnProps.QuickResponse {
 		return
 	}
 	log.Infoln("[APP] Network changed, resetting connections")

@@ -91,3 +91,27 @@ class _AndroidStartButtonState extends ConsumerState<AndroidStartButton> {
     );
   }
 }
+
+mixin StartToggleMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  bool isToggling = false;
+  bool? optimisticStart;
+
+  Future<void> toggleStart() async {
+    if (isToggling) return;
+    final newState =
+        ref.read(isSmartStoppedProvider) || ref.read(runTimeProvider) == null;
+    setState(() {
+      isToggling = true;
+      optimisticStart = newState;
+    });
+    await globalState.appController.safeRun(
+      () => globalState.appController.updateStatus(newState),
+    );
+    if (mounted) {
+      setState(() {
+        isToggling = false;
+        optimisticStart = null;
+      });
+    }
+  }
+}
