@@ -135,7 +135,6 @@
 ### 默认 DNS 引导与直连域名访问
 
 - 用户未显式配置 `dns.default-nameserver` 时，默认列表补充 `https://223.5.5.5/dns-query`，通过 IP 直接建立 HTTPS 引导解析，避免 UDP DNS 受限时连 DoH 服务器域名也无法解析；显式配置的引导 DNS 完整保留。
-- 2026-12-21 显式 `default-nameserver` 全部是公网明文 UDP IP 时，解析阶段额外补入 `https://223.5.5.5/dns-query`、`https://1.12.12.12/dns-query` 两个纯 IP HTTPS 引导通道（不改写原始配置；内网/回环/已有非 UDP 通道时保持原样）。原因：订阅显式写入 `default-nameserver: [223.5.5.5, 119.29.29.29]` 会覆盖默认列表里的 HTTPS 通道，公司网络封锁公网 UDP/TCP 53 时，`nameserver-policy` 指向的私有 DNS 域名（如订阅中的 `tcp://<私有 DNS 域名>:8080`）无法引导解析，导致依赖它的节点全部超时；升级重启后新内核重新拉取提供者缓存（`updatedAt` 13:28:23）并重新加载配置才暴露。实网隔离解析测试（同一份订阅 DNS 配置）经补充后的 DoH 引导 0.11s 解析出节点 IP `27.44.127.109`，修复前为 `read udp ...->119.29.29.29:53: i/o timeout`。代码落点 `core/Clash.Meta/config/config.go` 的 `withDNSBootstrapHTTPSFallback`；回归 `config/dns_bootstrap_test.go` 的 `TestExplicitPublicUDPBootstrapAppendsHTTPS`、`TestExplicitNonUDPBootstrapNotExtended` 与 `TestExplicitDNSBootstrapIsPreserved`（内网 DNS 不追加）。
 - 2026-10-16 在当前网络复现：正式 `1.19.6+2090000194` 对百度、QQ、Apple 域名连接超时，固定目标 IP 的 DIRECT 连接正常；隔离运行相同核心，日志显示 UDP 引导 DNS 超时。补充 IP HTTPS 引导后，百度返回 HTTP 200，QQ 完成 TLS 并返回 HTTP 响应。此定位证明当前网络的引导解析故障，不将其误报为所有 DIRECT 出站失效，也不推断一定由本次合并引入。
 - 代码落点 `core/Clash.Meta/config/config.go`；回归 `config/dns_bootstrap_test.go` 覆盖默认 HTTPS 引导与保留用户显式设置；验证还需实际构建核心的 DIRECT HTTPS 请求。
 

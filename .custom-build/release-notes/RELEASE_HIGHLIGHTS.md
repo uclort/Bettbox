@@ -40,7 +40,6 @@
 
 ## 修复
 
-- 订阅显式配置明文 UDP 引导 DNS（如 `223.5.5.5`、`119.29.29.29`）时，在封锁公网 UDP 53 的网络下，依赖 `nameserver-policy` 私有 DNS 的节点（如 iKuuu）会全部解析超时；内核现自动补充纯 IP HTTPS 引导通道（阿里 / DNSPod DoH），无需修改订阅
 - 修复内核流量统计对同一连接重复计请求数与重复累加初始字节，以及网络面板的实时速率跳变、空闲连接「最后活跃」每 250 ms 伪造推进、UDP 443 误标为 HTTPS、策略名含 reject 误判拦截、已关闭连接卡在「建立中」、DNS 观测记录被旧记录覆盖且缺少「出站节点」筛选、详情页 `TextPainter` 未释放等问题
 - macOS 静默启动时窗口闪现
 - Tailscale 共存时控制面域名返回真实 IP，Rex 等内嵌 tsnet 的应用登录不再无响应
@@ -83,5 +82,5 @@
 
 ## 内核
 
-- 自定义 Mihomo 内核：Snell v6（OpenSnell `970499c`，对齐官方 v6.0.0 写分块、零块填充与 ConnectV2，修复与官方服务端复用会话断开）、direct proxy 跟随接口 DNS、显式公网明文 UDP 引导 DNS 时自动补充纯 IP HTTPS 备用通道、Tailscale 出站状态接口；Snell v6 补丁已适配上游 `userkey`
+- 自定义 Mihomo 内核：Snell v6（OpenSnell `970499c`，对齐官方 v6.0.0 写分块、零块填充与 ConnectV2，修复与官方服务端复用会话断开）、direct proxy 跟随接口 DNS、Tailscale 出站状态接口；Snell v6 补丁已适配上游 `userkey`
 - 跟随上游同步 Mihomo 内核源码树（升级至 `v1.19.35`，接入 `naiveproxy-go`、forked `mipstack` / `sing-tun` 与协议/TUN 性能优化），使用 MetaCubeX Go 1.26 构建，OpenSnell v6 补丁完整验证通过；Windows TUN 转发关闭已内置于上游 forked `sing-tun`
