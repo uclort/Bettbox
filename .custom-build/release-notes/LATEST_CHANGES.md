@@ -1,3 +1,10 @@
+### 2026-12-21 修复显式明文 UDP 引导 DNS 时私有 DNS 节点全部超时
+
+- 现象：订阅显式配置 `dns.default-nameserver`（如 `223.5.5.5`、`119.29.29.29`）且 `nameserver-policy` 指向域名形式的私有 DNS 时，在封锁公网 UDP 53 的网络（公司网络）下，所有依赖该私有 DNS 的节点（如 iKuuu）解析超时，其余 DoH 节点正常。升级前旧进程沿用已加载状态；升级后新内核重启并重新加载配置、刷新提供者缓存（Node-All / Node-Other 更新于 13:28:23），触发该解析路径。
+- 原因：显式 `default-nameserver` 覆盖了内置的纯 IP HTTPS 引导通道，而 `nameserver-policy` 的私有 DNS 域名必须先用 `default-nameserver` 引导解析；公网 UDP 53 被封锁导致引导失败，节点域名解析报 `read udp ...->119.29.29.29:53: i/o timeout`。
+- 修复：解析 `default-nameserver` 时，若显式配置全部是公网明文 UDP IP，自动追加 `https://223.5.5.5/dns-query` 与 `https://1.12.12.12/dns-query` 两个纯 IP HTTPS 引导通道作为并发回退；不修改原始配置，内网 / DHCP / 已有非 UDP 通道的配置保持不变。
+- 验证：`go test ./config -run 'DNSBootstrap|Explicit'` 通过；使用与订阅一致的 DNS 配置做隔离实网解析，0.11s 解析 iKuuu 节点域名得到私有 DNS 返回的 IP `27.44.127.109`（此前为 `i/o timeout`）。
+
 ### 2026-12-21 同步上游 Bettbox 1.20.6-test（含 1.20.5 正式版，按正式包发布）
 
 - 同步上游 Bettbox `main@51189bb3`（包含 `v1.20.5` 正式版、`v1.20.6-test` 及后续修复，源码版本 `1.20.6+2026121801`），Mihomo 稳定版升级至 `v1.19.35`，构建 Go 工具链跟随上游升级至 MetaCubeX Go `1.26`（`GOEXPERIMENT=nogreenteagc`），Flutter 仍为 `3.47.9`。

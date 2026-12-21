@@ -1345,6 +1345,32 @@ func parsePureDNSServer(server string) string {
 	}
 }
 
+// BETTBOX-CUSTOM: 显式 default-nameserver 只有公网明文 UDP 时补充纯 IP HTTPS 引导通道，
+// 避免封锁公网 UDP/TCP 53 的网络无法解析 nameserver-policy 等配置中的域名服务器主机名。
+var dnsBootstrapHTTPSFallback = []string{
+	"https://223.5.5.5/dns-query",
+	"https://1.12.12.12/dns-query",
+}
+
+func withDNSBootstrapHTTPSFallback(servers []string) []string {
+	if len(servers) == 0 {
+		return servers
+	}
+	for _, server := range servers {
+		u, err := url.Parse(parsePureDNSServer(server))
+		if err != nil || u.Scheme != "udp" {
+			return servers
+		}
+		ip, err := netip.ParseAddr(u.Hostname())
+		if err != nil || !ip.IsGlobalUnicast() || ip.IsPrivate() {
+			return servers
+		}
+	}
+	result := make([]string, 0, len(servers)+len(dnsBootstrapHTTPSFallback))
+	result = append(result, servers...)
+	return append(result, dnsBootstrapHTTPSFallback...)
+}
+
 func parseNameServerPolicy(nsPolicy *orderedmap.OrderedMap[string, any], adapterName string, ruleProviders map[string]P.RuleProvider, respectRules bool, preferH3 bool) ([]dns.Policy, error) {
 	var policy []dns.Policy
 
@@ -1475,7 +1501,7 @@ func parseDNS(rawCfg *RawConfig, ruleProviders map[string]P.RuleProvider) (*DNS,
 	if len(cfg.DefaultNameserver) == 0 {
 		return nil, errors.New("default nameserver should have at least one nameserver")
 	}
-	if dnsCfg.DefaultNameserver, err = parseNameServer(cfg.DefaultNameserver, false, cfg.PreferH3); err != nil {
+	if dnsCfg.DefaultNameserver, err = parseNameServer(withDNSBootstrapHTTPSFallback(cfg.DefaultNameserver), false, cfg.PreferH3); err != nil {
 		return nil, err
 	}
 	// check default nameserver is pure ip addr
